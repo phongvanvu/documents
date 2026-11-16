@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/documents/{id}/favorite', [DocumentController::class, 'toggleFavorite'])->name('documents.favorite');
     Route::post('/documents/{id}/note', [DocumentController::class, 'updateNote'])->name('documents.note');
     Route::get('/documents/{id}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::post('/documents/{id}/ocr', [DocumentController::class, 'triggerOcr'])->name('documents.ocr');
 
     Route::resource('documents', DocumentController::class);
 
@@ -49,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/documents/{id}/attachments', [DocumentAttachmentController::class, 'store'])->name('attachments.store');
     Route::delete('/attachments/{id}', [DocumentAttachmentController::class, 'destroy'])->name('attachments.destroy');
     Route::get('/attachments/{id}/download', [DocumentAttachmentController::class, 'download'])->name('attachments.download');
+    Route::post('/attachments/{id}/ocr', [DocumentAttachmentController::class, 'triggerOcr'])->name('attachments.ocr');
     Route::get('/documents/{id}/attachments-zip', [DocumentAttachmentController::class, 'downloadAllZip'])->name('attachments.zip');
 
     Route::post('/documents/{id}/versions', [DocumentVersionController::class, 'store'])->name('versions.store');
@@ -97,6 +99,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->prefix('system')->name('system.')->group(function () {
         Route::get('/settings', [SystemController::class, 'settings'])->name('settings');
         Route::post('/settings', [SystemController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/ocr/batch', [SystemController::class, 'batchOcr'])->name('ocr.batch');
 
         Route::get('/logs', [SystemController::class, 'logs'])->name('logs');
         Route::post('/logs/clear', [SystemController::class, 'clearLogs'])->name('logs.clear');

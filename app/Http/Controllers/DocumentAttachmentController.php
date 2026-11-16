@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessPdfOcrJob;
 use App\Models\Document;
 use App\Models\DocumentAttachment;
 use Illuminate\Http\Request;
@@ -53,6 +54,9 @@ class DocumentAttachmentController extends Controller
             'uploaded_by' => auth()->id() ?? 1,
             'created_at' => now(),
         ]);
+
+        // Kích hoạt nhận diện OCR cho phụ lục đính kèm
+        ProcessPdfOcrJob::dispatch($attachment->id, 'attachment');
 
         log_activity("Thêm tài liệu kèm theo '{$attachment->attachment_title}' cho VB ID: {$document->id}");
 
@@ -137,5 +141,20 @@ class DocumentAttachmentController extends Controller
         log_activity("Tải toàn bộ tệp ZIP đính kèm của VB ID: {$document->id}");
 
         return response()->download($tempZipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    // Yêu cầu nhận diện lại OCR cho phụ lục đính kèm
+    public function triggerOcr($id)
+    {
+        $attachment = DocumentAttachment::findOrFail($id);
+
+        if (empty($attachment->attachment_path)) {
+            return back()->with('error', 'Phụ lục không có tệp đính kèm để nhận diện OCR.');
+        }
+
+        ProcessPdfOcrJob::dispatch($attachment->id, 'attachment');
+        log_activity("Yêu cầu nhận diện OCR cho phụ lục: {$attachment->attachment_title} (ID: {$attachment->id})");
+
+        return back()->with('success', 'Đã đưa phụ lục vào hàng đợi nhận diện OCR. Hệ thống đang tiến hành bóc tách chữ trong nền.');
     }
 }

@@ -20,7 +20,12 @@ class Document extends Model
         'document_number',
         'issued_date',
         'content',
+        'ocr_content',
+        'ocr_status',
+        'ocr_engine',
+        'ocr_processed_at',
         'file_path',
+        'searchable_file_path',
         'document_type_id',
         'effective_date',
         'expired_date',
@@ -39,6 +44,7 @@ class Document extends Model
             'effective_date' => 'date:Y-m-d',
             'expired_date' => 'date:Y-m-d',
             'is_favorite' => 'boolean',
+            'ocr_processed_at' => 'datetime',
             'created_at' => 'datetime',
             'deleted_at' => 'datetime',
         ];
@@ -135,6 +141,73 @@ class Document extends Model
         return asset($this->file_path);
     }
 
+    // Đường dẫn URL của tệp Searchable PDF (đã nhúng lớp chữ OCR)
+    public function getSearchableFileUrlAttribute(): ?string
+    {
+        if (empty($this->searchable_file_path)) {
+            return null;
+        }
+
+        return asset($this->searchable_file_path);
+    }
+
+    // Kiểm tra tệp Searchable PDF có tồn tại trên đĩa hay không
+    public function hasSearchablePdf(): bool
+    {
+        if (empty($this->searchable_file_path)) {
+            return false;
+        }
+
+        return file_exists(public_path($this->searchable_file_path)) || file_exists(base_path($this->searchable_file_path));
+    }
+
+    // URL ưu tiên: Sử dụng Searchable PDF nếu có, ngược lại dùng file gốc
+    public function getEffectiveFileUrlAttribute(): ?string
+    {
+        return $this->hasSearchablePdf() ? $this->searchable_file_url : $this->file_url;
+    }
+
+    // Huy hiệu hiển thị trạng thái OCR
+    public function getOcrBadgeAttribute(): string
+    {
+        return match ($this->ocr_status) {
+            'completed' => '<span class="badge bg-success" title="Đã nhận diện toàn văn"><i class="fas fa-search me-1"></i>Đã OCR</span>',
+            'processing' => '<span class="badge bg-info text-dark" title="Đang xử lý nhận diện"><i class="fas fa-spinner fa-spin me-1"></i>Đang OCR</span>',
+            'failed' => '<span class="badge bg-danger" title="Nhận diện thất bại"><i class="fas fa-exclamation-triangle me-1"></i>Lỗi OCR</span>',
+            'skipped' => '<span class="badge bg-secondary" title="Đã có text sẵn / Bỏ qua"><i class="fas fa-forward me-1"></i>Bỏ qua OCR</span>',
+            default => '<span class="badge bg-light text-muted border" title="Chờ xử lý OCR"><i class="fas fa-clock me-1"></i>Chờ OCR</span>',
+        };
+    }
+
+    // Trích đoạn văn bản quanh từ khóa tìm kiếm (kèm highlight)
+    public function getOcrSnippet(?string $keyword, int $contextLength = 160): ?string
+    {
+        if (empty($keyword) || empty($this->ocr_content)) {
+            return null;
+        }
+
+        $content = strip_tags($this->ocr_content);
+        $pos = mb_stripos($content, $keyword);
+        if ($pos === false) {
+            return null;
+        }
+
+        $start = max(0, $pos - (int) ($contextLength / 2));
+        $length = $contextLength + mb_strlen($keyword);
+        $snippet = mb_substr($content, $start, $length);
+
+        if ($start > 0) {
+            $snippet = '...'.$snippet;
+        }
+        if ($start + $length < mb_strlen($content)) {
+            $snippet .= '...';
+        }
+
+        $escaped = preg_quote($keyword, '/');
+
+        return preg_replace("/({$escaped})/iu", '<mark class="bg-warning text-dark px-1 rounded">$1</mark>', e($snippet));
+    }
+
     // Kiểm tra văn bản đã hết hạn chưa
     public function getIsExpiredAttribute(): bool
     {
@@ -160,13 +233,19 @@ class Document extends Model
     // Scope lọc dữ liệu đa năng
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        // Tìm kiếm theo từ khóa (Số ký hiệu hoặc trích yếu nội dung)
+        // Tìm kiếm theo từ khóa (Số ký hiệu, trích yếu nội dung hoặc toàn văn OCR)
         if (! empty($filters['q'])) {
             $term = trim($filters['q']);
             $query->where(function ($q) use ($term) {
                 $q->where('document_number', 'like', "%{$term}%")
-                    ->orWhere('content', 'like', "%{$term}%");
+                    ->orWhere('content', 'like', "%{$term}%")
+                    ->orWhere('ocr_content', 'like', "%{$term}%");
             });
+        }
+
+        // Lọc theo trạng thái OCR
+        if (! empty($filters['ocr_status']) && $filters['ocr_status'] !== 'all') {
+            $query->where('ocr_status', $filters['ocr_status']);
         }
 
         // Lọc theo Loại văn bản

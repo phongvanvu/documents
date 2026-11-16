@@ -87,18 +87,88 @@
                         <span class="text-muted">Ngày hết hạn:</span>
                         <span class="fw-bold text-danger">{{ $document->expired_date ? $document->expired_date->format('d/m/Y') : 'Không thời hạn' }}</span>
                     </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                         <span class="text-muted">Tệp văn bản chính:</span>
-                        @if($document->file_exists)
-                            <a href="{{ route('documents.download', $document->id) }}" class="btn btn-sm btn-danger py-0 px-2 rounded-pill">
-                                <i class="fas fa-download me-1"></i>Tải về
-                            </a>
-                        @else
-                            <span class="text-muted fst-italic">Không có tệp</span>
-                        @endif
+                        <div class="d-flex gap-1 align-items-center">
+                            @if($document->file_exists)
+                                <a href="{{ route('documents.download', $document->id) }}" class="btn btn-sm btn-danger py-0 px-2 rounded-pill">
+                                    <i class="fas fa-download me-1"></i>Tải gốc
+                                </a>
+                                @if($document->hasSearchablePdf())
+                                    <a href="{{ $document->searchable_file_url }}" target="_blank" class="btn btn-sm btn-success py-0 px-2 rounded-pill" title="Tải bản PDF đã nhúng lớp chữ có thể tìm kiếm Ctrl+F">
+                                        <i class="fas fa-search me-1"></i>Searchable PDF
+                                    </a>
+                                @endif
+                            @else
+                                <span class="text-muted fst-italic">Không có tệp</span>
+                            @endif
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span class="text-muted">Trạng thái OCR:</span>
+                        <div class="d-flex align-items-center gap-2">
+                            {!! $document->ocr_badge !!}
+                            @if($document->file_exists && auth()->user()->isEditor())
+                                <form action="{{ route('documents.ocr', $document->id) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill" title="Kích hoạt nhận diện lại OCR">
+                                        <i class="fas fa-sync-alt me-1"></i>Chạy OCR
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </li>
                 </ul>
             </div>
+        </div>
+
+        <!-- TAB 4: TOÀN VĂN NHẬN DIỆN OCR -->
+        <div class="tab-pane fade" id="tab-ocr">
+            @if(! empty($document->ocr_content))
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-3 bg-light rounded-3 border gap-2">
+                    <div>
+                        <div class="fw-bold text-dark">
+                            <i class="fas fa-microchip me-1 text-info"></i>Engine: <span class="badge bg-primary">{{ $document->ocr_engine ?? 'Paperless-ngx' }}</span>
+                        </div>
+                        <div class="text-muted small mt-1">
+                            <i class="fas fa-clock me-1"></i>Thời gian nhận diện: {{ $document->ocr_processed_at ? $document->ocr_processed_at->format('d/m/Y H:i:s') : 'N/A' }} | 
+                            Độ dài: {{ number_format(mb_strlen($document->ocr_content)) }} ký tự
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyOcrText()">
+                            <i class="fas fa-copy me-1"></i>Sao chép toàn bộ văn bản
+                        </button>
+                        @if(auth()->user()->isEditor())
+                            <form action="{{ route('documents.ocr', $document->id) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-sync-alt me-1"></i>Chạy lại OCR
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+                <div class="position-relative">
+                    <pre id="ocrTextContainer" class="p-3 bg-light border rounded-3 text-dark lh-base font-monospace" style="white-space: pre-wrap; word-break: break-word; max-height: 600px; overflow-y: auto;">{{ $document->ocr_content }}</pre>
+                </div>
+            @else
+                <div class="text-center py-5 bg-light rounded-3 border">
+                    <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                    <h6 class="fw-bold text-dark mb-2">Chưa có dữ liệu toàn văn OCR cho văn bản này</h6>
+                    <p class="text-muted small mb-3">
+                        Văn bản này hiện chưa được trích xuất nội dung chữ từ tệp scan. Bạn có thể kích hoạt hệ thống OCR để tiến hành nhận diện tự động.
+                    </p>
+                    @if($document->file_exists && auth()->user()->isEditor())
+                        <form action="{{ route('documents.ocr', $document->id) }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-danger px-4 rounded-pill fw-bold">
+                                <i class="fas fa-play me-1"></i>Kích hoạt nhận diện OCR ngay
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 </div>
@@ -110,14 +180,28 @@
     @endphp
     <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
         <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
-            <h6 class="fw-bold mb-0"><i class="fas fa-file-pdf text-danger me-2"></i>Xem trước tài liệu chính ({{ strtoupper($ext) }})</h6>
-            <a href="{{ $document->file_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                <i class="fas fa-external-link-alt me-1"></i>Mở trong tab mới
-            </a>
+            <div class="d-flex align-items-center">
+                <h6 class="fw-bold mb-0"><i class="fas fa-file-pdf text-danger me-2"></i>Xem trước tài liệu chính ({{ strtoupper($ext) }})</h6>
+                @if($document->hasSearchablePdf())
+                    <span class="badge bg-success-subtle text-success border border-success-subtle ms-3 small">
+                        <i class="fas fa-check-circle me-1"></i>Searchable PDF (Có thể tìm kiếm Ctrl+F & Copy chữ)
+                    </span>
+                @endif
+            </div>
+            <div class="d-flex gap-2">
+                @if($document->hasSearchablePdf())
+                    <a href="{{ $document->file_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Xem bản scan gốc">
+                        <i class="fas fa-file-image me-1"></i>Bản scan gốc
+                    </a>
+                @endif
+                <a href="{{ $document->effective_file_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    <i class="fas fa-external-link-alt me-1"></i>Mở trong tab mới
+                </a>
+            </div>
         </div>
         <div class="card-body p-0 bg-dark">
             @if($ext === 'pdf')
-                <iframe src="{{ $document->file_url }}" style="width: 100%; height: 700px; border: 0;"></iframe>
+                <iframe src="{{ $document->effective_file_url }}" style="width: 100%; height: 700px; border: 0;"></iframe>
             @elseif(in_array($ext, ['png', 'jpg', 'jpeg', 'webp']))
                 <div class="text-center p-4 bg-light">
                     <img src="{{ $document->file_url }}" alt="Preview" class="img-fluid rounded shadow-sm" style="max-height: 700px;">
@@ -152,6 +236,16 @@
             <li class="nav-item">
                 <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-versions" type="button">
                     <i class="fas fa-history me-1 text-success"></i>Lịch sử phiên bản ({{ $document->versions->count() }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-ocr" type="button">
+                    <i class="fas fa-file-alt me-1 text-info"></i>Toàn văn nhận diện OCR
+                    @if(! empty($document->ocr_content))
+                        <span class="badge bg-success ms-1">Đã OCR</span>
+                    @else
+                        <span class="badge bg-secondary ms-1">Chưa có</span>
+                    @endif
                 </button>
             </li>
         </ul>
@@ -329,6 +423,55 @@
                 </table>
             </div>
         </div>
+
+        <!-- TAB 4: TOÀN VĂN NHẬN DIỆN OCR -->
+        <div class="tab-pane fade" id="tab-ocr">
+            @if(! empty($document->ocr_content))
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-3 bg-light rounded-3 border gap-2">
+                    <div>
+                        <div class="fw-bold text-dark">
+                            <i class="fas fa-microchip me-1 text-info"></i>Engine: <span class="badge bg-primary">{{ $document->ocr_engine ?? 'Paperless-ngx' }}</span>
+                        </div>
+                        <div class="text-muted small mt-1">
+                            <i class="fas fa-clock me-1"></i>Thời gian nhận diện: {{ $document->ocr_processed_at ? $document->ocr_processed_at->format('d/m/Y H:i:s') : 'N/A' }} | 
+                            Độ dài: {{ number_format(mb_strlen($document->ocr_content)) }} ký tự
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyOcrText()">
+                            <i class="fas fa-copy me-1"></i>Sao chép toàn bộ văn bản
+                        </button>
+                        @if(auth()->user()->isEditor())
+                            <form action="{{ route('documents.ocr', $document->id) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-sync-alt me-1"></i>Chạy lại OCR
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+                <div class="position-relative">
+                    <pre id="ocrTextContainer" class="p-3 bg-light border rounded-3 text-dark lh-base font-monospace" style="white-space: pre-wrap; word-break: break-word; max-height: 600px; overflow-y: auto;">{{ $document->ocr_content }}</pre>
+                </div>
+            @else
+                <div class="text-center py-5 bg-light rounded-3 border">
+                    <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                    <h6 class="fw-bold text-dark mb-2">Chưa có dữ liệu toàn văn OCR cho văn bản này</h6>
+                    <p class="text-muted small mb-3">
+                        Văn bản này hiện chưa được trích xuất nội dung chữ từ tệp scan. Bạn có thể kích hoạt hệ thống OCR để tiến hành nhận diện tự động.
+                    </p>
+                    @if($document->file_exists && auth()->user()->isEditor())
+                        <form action="{{ route('documents.ocr', $document->id) }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-danger px-4 rounded-pill fw-bold">
+                                <i class="fas fa-play me-1"></i>Kích hoạt nhận diện OCR ngay
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+        </div>
     </div>
 </div>
 @endsection
@@ -408,6 +551,18 @@
                     });
                     resultsEl.style.display = 'block';
                 });
+        });
+    }
+
+    function copyOcrText() {
+        var el = document.getElementById('ocrTextContainer');
+        if (!el) return;
+        navigator.clipboard.writeText(el.innerText).then(function() {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Đã sao chép toàn văn OCR!', timer: 1500, showConfirmButton: false });
+            } else {
+                alert('Đã sao chép toàn văn OCR vào clipboard!');
+            }
         });
     }
 </script>

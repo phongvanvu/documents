@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessPdfOcrJob;
 use App\Models\Document;
 use App\Models\DocumentRelation;
 use App\Models\DocumentType;
@@ -141,6 +142,11 @@ class DocumentController extends Controller
             ]);
         }
 
+        // Kích hoạt nhận diện OCR nếu có đính kèm tệp
+        if (! empty($filePath)) {
+            ProcessPdfOcrJob::dispatch($document->id, 'document');
+        }
+
         log_activity("Thêm văn bản mới: {$document->document_number} (ID: {$document->id})");
 
         return redirect()->route('documents.show', $document->id)
@@ -239,6 +245,16 @@ class DocumentController extends Controller
             'content' => $validated['content'],
             'file_path' => $newFilePath,
         ]);
+
+        if ($newFilePath !== $oldFile && ! empty($newFilePath)) {
+            $document->update([
+                'ocr_content' => null,
+                'ocr_status' => 'pending',
+                'searchable_file_path' => null,
+                'ocr_processed_at' => null,
+            ]);
+            ProcessPdfOcrJob::dispatch($document->id, 'document');
+        }
 
         log_activity("Cập nhật văn bản: {$document->document_number} (ID: {$document->id})");
 
@@ -395,5 +411,20 @@ class DocumentController extends Controller
         }
 
         return response()->download($fullPath, basename($document->file_path));
+    }
+
+    // Yêu cầu nhận diện lại OCR cho văn bản
+    public function triggerOcr($id)
+    {
+        $document = Document::findOrFail($id);
+
+        if (empty($document->file_path)) {
+            return back()->with('error', 'Văn bản không có tệp đính kèm để nhận diện OCR.');
+        }
+
+        ProcessPdfOcrJob::dispatch($document->id, 'document');
+        log_activity("Yêu cầu nhận diện OCR cho văn bản: {$document->document_number} (ID: {$document->id})");
+
+        return back()->with('success', 'Đã đưa tệp vào hàng đợi nhận diện OCR. Hệ thống đang tiến hành bóc tách chữ trong nền.');
     }
 }

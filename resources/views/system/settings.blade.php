@@ -63,11 +63,87 @@
                         </div>
                     </div>
 
+                    <!-- 3. NHẬN DIỆN KÝ TỰ QUANG HỌC (OCR & PAPERLESS-NGX) -->
+                    <h6 class="fw-bold text-danger mb-3 border-bottom pb-2">
+                        <i class="fas fa-file-invoice me-2"></i>3. Nhận diện tài liệu scan (OCR & Paperless-ngx)
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Trạng thái tính năng OCR</label>
+                            <select name="ocr_enabled" class="form-select">
+                                <option value="1" {{ ($settings['ocr_enabled'] ?? '1') == '1' ? 'selected' : '' }}>Bật (Tự động OCR khi tải file)</option>
+                                <option value="0" {{ ($settings['ocr_enabled'] ?? '1') == '0' ? 'selected' : '' }}>Tắt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Công nghệ / Driver OCR</label>
+                            <select name="ocr_driver" class="form-select">
+                                <option value="paperless_ngx" {{ ($settings['ocr_driver'] ?? 'paperless_ngx') == 'paperless_ngx' ? 'selected' : '' }}>Paperless-ngx (REST API Microservice)</option>
+                                <option value="local" {{ ($settings['ocr_driver'] ?? '') == 'local' ? 'selected' : '' }}>Local Engine (OCRmyPDF + Tesseract)</option>
+                                <option value="ai_vision" {{ ($settings['ocr_driver'] ?? '') == 'ai_vision' ? 'selected' : '' }}>AI Vision OCR (Google Gemini 2.0 Flash)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Ngôn ngữ ưu tiên OCR</label>
+                            <input type="text" name="ocr_language" class="form-control" value="{{ $settings['ocr_language'] ?? 'vie+eng' }}" placeholder="vie+eng">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Địa chỉ máy chủ Paperless-ngx URL</label>
+                            <input type="url" name="paperless_url" class="form-control" value="{{ $settings['paperless_url'] ?? 'http://127.0.0.1:8000' }}" placeholder="http://127.0.0.1:8000">
+                            <div class="form-text small">Địa chỉ máy chủ Paperless-ngx đang chạy (Docker hoặc VPS).</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Paperless-ngx API Token</label>
+                            <input type="password" name="paperless_token" class="form-control" value="{{ $settings['paperless_token'] ?? '' }}" placeholder="Nhập API Token từ Paperless...">
+                            <div class="form-text small">Tạo trong Paperless-ngx Admin: <em>Users & Groups &rarr; API tokens</em>.</div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small">AI OCR API Key (Dành cho Driver AI Vision)</label>
+                            <input type="password" name="ai_ocr_key" class="form-control" value="{{ $settings['ai_ocr_key'] ?? '' }}" placeholder="AI API Key (VD: Google Gemini API Key)...">
+                        </div>
+                    </div>
+
                     <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                         <button type="submit" class="btn btn-danger px-4 fw-bold shadow-sm">
                             <i class="fas fa-save me-1"></i>Lưu cấu hình hệ thống
                         </button>
                     </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- CARD XỬ LÝ OCR HÀNG LOẠT -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-cogs text-primary me-2"></i>Công cụ xử lý OCR hàng loạt cho tài liệu cũ</h6>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3">
+                    Hệ thống sẽ quét các văn bản đã có tệp đính kèm nhưng chưa được nhận diện OCR (hoặc nhận diện thất bại trước đó) và đưa vào hàng đợi để tiến hành bóc tách toàn văn ngầm.
+                </p>
+                <form action="{{ route('system.ocr.batch') }}" method="POST" class="row g-3 align-items-center">
+                    @csrf
+                    <div class="col-auto">
+                        <label class="form-label fw-semibold small mb-0">Số lượng văn bản mỗi đợt:</label>
+                    </div>
+                    <div class="col-auto">
+                        <select name="limit" class="form-select form-select-sm">
+                            <option value="20">20 văn bản</option>
+                            <option value="50" selected>50 văn bản</option>
+                            <option value="100">100 văn bản</option>
+                            <option value="200">200 văn bản</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary btn-sm fw-bold">
+                            <i class="fas fa-play me-1"></i>Chạy OCR hàng loạt
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
                 </form>
             </div>
         </div>

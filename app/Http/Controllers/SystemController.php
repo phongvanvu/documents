@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessPdfOcrJob;
 use App\Models\ActivityLog;
 use App\Models\Document;
 use App\Models\DocumentAttachment;
@@ -32,6 +33,30 @@ class SystemController extends Controller
         log_activity('Cập nhật cài đặt hệ thống');
 
         return back()->with('success', 'Đã lưu các cài đặt hệ thống thành công!');
+    }
+
+    // Kích hoạt nhận diện OCR hàng loạt cho các văn bản cũ chưa có text
+    public function batchOcr(Request $request)
+    {
+        $limit = min((int) $request->get('limit', 50), 200);
+
+        $documents = Document::whereNotNull('file_path')
+            ->where(function ($q) {
+                $q->whereNull('ocr_status')
+                    ->orWhereIn('ocr_status', ['pending', 'failed']);
+            })
+            ->limit($limit)
+            ->get();
+
+        $count = 0;
+        foreach ($documents as $doc) {
+            ProcessPdfOcrJob::dispatch($doc->id, 'document');
+            $count++;
+        }
+
+        log_activity("Kích hoạt tiến trình OCR hàng loạt cho {$count} văn bản");
+
+        return back()->with('success', "Đã đưa {$count} văn bản vào hàng đợi xử lý OCR nền thành công!");
     }
 
     // Nhật ký hoạt động

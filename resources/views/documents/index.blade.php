@@ -29,7 +29,7 @@
                 <div class="col-md-4">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                        <input type="text" name="q" class="form-control" placeholder="Tìm theo số hiệu hoặc trích yếu..." value="{{ request('q') }}">
+                        <input type="text" name="q" class="form-control" placeholder="Tìm số hiệu, trích yếu hoặc toàn văn tệp scan (OCR)..." value="{{ request('q') }}">
                     </div>
                 </div>
 
@@ -126,8 +126,11 @@
                                 @if($doc->is_secret)
                                     <span class="badge bg-danger ms-1 small">MẬT</span>
                                 @endif
-                                <div class="text-muted small mt-1">
+                                <div class="text-muted small mt-1 d-flex flex-wrap gap-1 align-items-center">
                                     <span class="badge bg-light text-secondary border">{{ $doc->documentType?->type_name ?? 'Chưa phân loại' }}</span>
+                                    @if($doc->hasSearchablePdf())
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle" title="Đã có bản Searchable PDF"><i class="fas fa-search"></i> OCR</span>
+                                    @endif
                                 </div>
                             </td>
 
@@ -136,6 +139,14 @@
                                 <div class="text-dark small text-break" style="line-height: 1.4;">
                                     {{ Str::limit($doc->content, 180) }}
                                 </div>
+                                @if(request('q') && ($snippet = $doc->getOcrSnippet(request('q'))))
+                                    <div class="mt-2 p-2 bg-warning-subtle border border-warning rounded small text-dark">
+                                        <div class="fw-bold text-dark mb-1" style="font-size: 0.75rem;">
+                                            <i class="fas fa-search me-1 text-danger"></i>Khớp toàn văn tệp scan (OCR):
+                                        </div>
+                                        <div class="fst-italic lh-sm">{!! $snippet !!}</div>
+                                    </div>
+                                @endif
                                 @if(!empty($doc->personal_note))
                                     <div class="mt-1 small text-info fst-italic">
                                         <i class="fas fa-sticky-note me-1"></i>{{ Str::limit($doc->personal_note, 80) }}
