@@ -36,7 +36,10 @@ class DocumentVersion extends Model
 
     public function getFileUrlAttribute(): ?string
     {
-        if (empty($this->file_path)) return null;
+        if (empty($this->file_path)) {
+            return null;
+        }
+
         return asset($this->file_path);
     }
 }

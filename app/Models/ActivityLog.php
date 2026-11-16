@@ -33,7 +33,7 @@ class ActivityLog extends Model
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
-            \Log::error('ActivityLog error: ' . $e->getMessage());
+            \Log::error('ActivityLog error: '.$e->getMessage());
         }
     }
 }

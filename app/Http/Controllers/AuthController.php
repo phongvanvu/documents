@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -14,6 +13,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
+
         return view('auth.login');
     }
 
@@ -32,6 +32,7 @@ class AuthController extends Controller
         if (Auth::attempt(['username' => $credentials['username'], 'password' => $credentials['password']], $remember)) {
             $request->session()->regenerate();
             log_activity('Đăng nhập hệ thống thành công');
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -76,15 +77,15 @@ class AuthController extends Controller
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
             $avatarFile = $request->file('avatar');
             $ext = $avatarFile->getClientOriginalExtension();
-            $filename = 'avatar_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-            
+            $filename = 'avatar_'.time().'_'.bin2hex(random_bytes(3)).'.'.$ext;
+
             $targetDir = public_path('uploads/avatars');
-            if (!is_dir($targetDir)) {
+            if (! is_dir($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
-            
+
             $avatarFile->move($targetDir, $filename);
-            $user->avatar = 'uploads/avatars/' . $filename;
+            $user->avatar = 'uploads/avatars/'.$filename;
         }
 
         $user->save();
@@ -112,7 +113,7 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        if (!Hash::check($request->current_password, $user->password)) {
+        if (! Hash::check($request->current_password, $user->password)) {
             return back()->withErrors(['current_password' => 'Mật khẩu hiện tại không chính xác.']);
         }
 

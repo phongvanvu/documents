@@ -8,8 +8,6 @@ use App\Models\DocumentAttachment;
 use App\Models\DocumentType;
 use App\Models\IssuingAuthority;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {

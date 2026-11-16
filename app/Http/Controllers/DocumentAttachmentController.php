@@ -29,16 +29,16 @@ class DocumentAttachmentController extends Controller
         $fileExt = strtolower($file->getClientOriginalExtension());
         $fileSize = $file->getSize();
 
-        $uploadSubdir = 'uploads/document_attachments/' . date('Y/m');
+        $uploadSubdir = 'uploads/document_attachments/'.date('Y/m');
         $targetDir = public_path($uploadSubdir);
 
-        if (!is_dir($targetDir)) {
+        if (! is_dir($targetDir)) {
             mkdir($targetDir, 0755, true);
         }
 
-        $safeName = time() . '_' . bin2hex(random_bytes(4)) . '_' . sanitize_upload_filename($originalName);
+        $safeName = time().'_'.bin2hex(random_bytes(4)).'_'.sanitize_upload_filename($originalName);
         $file->move($targetDir, $safeName);
-        $filePath = $uploadSubdir . '/' . $safeName;
+        $filePath = $uploadSubdir.'/'.$safeName;
 
         $attachment = DocumentAttachment::create([
             'document_id' => $document->id,
@@ -65,7 +65,7 @@ class DocumentAttachmentController extends Controller
         $docId = $attachment->document_id;
         $title = $attachment->attachment_title;
 
-        if (!empty($attachment->attachment_path) && file_exists(public_path($attachment->attachment_path))) {
+        if (! empty($attachment->attachment_path) && file_exists(public_path($attachment->attachment_path))) {
             @unlink(public_path($attachment->attachment_path));
         }
 
@@ -79,12 +79,12 @@ class DocumentAttachmentController extends Controller
     {
         $attachment = DocumentAttachment::findOrFail($id);
 
-        if (!$attachment->file_exists) {
+        if (! $attachment->file_exists) {
             return back()->with('error', 'Tệp tin không tồn tại trên máy chủ.');
         }
 
         $fullPath = public_path($attachment->attachment_path);
-        if (!file_exists($fullPath)) {
+        if (! file_exists($fullPath)) {
             $fullPath = base_path($attachment->attachment_path);
         }
 
@@ -99,10 +99,10 @@ class DocumentAttachmentController extends Controller
             return back()->with('error', 'Văn bản không có tệp đính kèm nào.');
         }
 
-        $zipFileName = 'van_ban_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $document->document_number) . '_dinh_kem.zip';
-        $tempZipPath = storage_path('app/' . $zipFileName);
+        $zipFileName = 'van_ban_'.preg_replace('/[^a-zA-Z0-9_-]/', '_', $document->document_number).'_dinh_kem.zip';
+        $tempZipPath = storage_path('app/'.$zipFileName);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($tempZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return back()->with('error', 'Không thể khởi tạo tệp ZIP.');
         }
@@ -110,9 +110,11 @@ class DocumentAttachmentController extends Controller
         // Tệp chính
         if ($document->file_exists) {
             $mainPath = public_path($document->file_path);
-            if (!file_exists($mainPath)) $mainPath = base_path($document->file_path);
+            if (! file_exists($mainPath)) {
+                $mainPath = base_path($document->file_path);
+            }
             if (file_exists($mainPath)) {
-                $zip->addFile($mainPath, 'Tep_chinh_' . basename($mainPath));
+                $zip->addFile($mainPath, 'Tep_chinh_'.basename($mainPath));
             }
         }
 
@@ -120,9 +122,11 @@ class DocumentAttachmentController extends Controller
         foreach ($document->attachments as $idx => $att) {
             if ($att->file_exists) {
                 $attPath = public_path($att->attachment_path);
-                if (!file_exists($attPath)) $attPath = base_path($att->attachment_path);
+                if (! file_exists($attPath)) {
+                    $attPath = base_path($att->attachment_path);
+                }
                 if (file_exists($attPath)) {
-                    $entryName = ($idx + 1) . '_' . ($att->original_name ?: basename($attPath));
+                    $entryName = ($idx + 1).'_'.($att->original_name ?: basename($attPath));
                     $zip->addFile($attPath, $entryName);
                 }
             }

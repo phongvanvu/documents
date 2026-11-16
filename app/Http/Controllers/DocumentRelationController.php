@@ -60,7 +60,7 @@ class DocumentRelationController extends Controller
             ->where('id', '!=', $currentId)
             ->where(function ($q) use ($term) {
                 $q->where('document_number', 'like', "%{$term}%")
-                  ->orWhere('content', 'like', "%{$term}%");
+                    ->orWhere('content', 'like', "%{$term}%");
             })
             ->take(10)
             ->get();

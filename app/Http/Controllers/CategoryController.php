@@ -21,7 +21,7 @@ class CategoryController extends Controller
         string $label,
         string $responseKey
     ) {
-        if (!auth()->user()?->isEditor()) {
+        if (! auth()->user()?->isEditor()) {
             $msg = "Bạn không có quyền thêm {$label}.";
             if ($request->expectsJson()) {
                 return response()->json(['status' => 'error', 'message' => $msg], 403);
@@ -34,7 +34,7 @@ class CategoryController extends Controller
         ], [
             "{$column}.required" => "Vui lòng nhập tên {$label}.",
             "{$column}.max" => "Tên {$label} tối đa 255 ký tự.",
-            "{$column}.unique" => ucfirst($label) . ' này đã tồn tại trong hệ thống.',
+            "{$column}.unique" => ucfirst($label).' này đã tồn tại trong hệ thống.',
         ]);
 
         $record = $modelClass::create($validated);
@@ -64,6 +64,7 @@ class CategoryController extends Controller
     public function indexTypes()
     {
         $types = DocumentType::withCount('documents')->orderBy('type_name')->paginate(20);
+
         return view('categories.types', compact('types'));
     }
 
@@ -112,6 +113,7 @@ class CategoryController extends Controller
     public function indexAuthorities()
     {
         $authorities = IssuingAuthority::withCount('documents')->orderBy('authority_name')->paginate(20);
+
         return view('categories.authorities', compact('authorities'));
     }
 
@@ -190,20 +192,22 @@ class CategoryController extends Controller
                     ->update(['document_type_id' => $primaryId]);
                 // Xóa các danh mục trùng
                 DocumentType::whereIn('id', $duplicateIds)->delete();
-                log_activity("Gộp " . count($duplicateIds) . " loại văn bản vào '{$primary->type_name}' ({$updatedCount} VB được chuyển)");
+                log_activity('Gộp '.count($duplicateIds)." loại văn bản vào '{$primary->type_name}' ({$updatedCount} VB được chuyển)");
             } else {
                 $primary = IssuingAuthority::findOrFail($primaryId);
                 $updatedCount = Document::whereIn('authority_id', $duplicateIds)
                     ->update(['authority_id' => $primaryId]);
                 IssuingAuthority::whereIn('id', $duplicateIds)->delete();
-                log_activity("Gộp " . count($duplicateIds) . " cơ quan ban hành vào '{$primary->authority_name}' ({$updatedCount} VB được chuyển)");
+                log_activity('Gộp '.count($duplicateIds)." cơ quan ban hành vào '{$primary->authority_name}' ({$updatedCount} VB được chuyển)");
             }
 
             DB::commit();
+
             return back()->with('success', "Gộp danh mục thành công! Đã cập nhật {$updatedCount} văn bản liên quan.");
         } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Lỗi khi gộp danh mục: ' . $e->getMessage());
+
+            return back()->with('error', 'Lỗi khi gộp danh mục: '.$e->getMessage());
         }
     }
 }

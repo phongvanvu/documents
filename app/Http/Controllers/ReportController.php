@@ -9,8 +9,8 @@ use App\Models\Mlns;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller
 {
@@ -80,7 +80,7 @@ class ReportController extends Controller
             ->orderBy('issued_date', 'desc')
             ->get();
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Danh muc van ban');
 
@@ -88,7 +88,7 @@ class ReportController extends Controller
         $headers = [
             'STT', 'Số / Ký hiệu', 'Ngày ban hành', 'Loại văn bản',
             'Cơ quan ban hành', 'Trích yếu nội dung', 'Ngày có hiệu lực',
-            'Ngày hết hạn', 'Trạng thái', 'Đường dẫn tệp'
+            'Ngày hết hạn', 'Trạng thái', 'Đường dẫn tệp',
         ];
         $sheet->fromArray($headers, null, 'A1');
 
@@ -108,7 +108,7 @@ class ReportController extends Controller
             ];
         }
 
-        if (!empty($rows)) {
+        if (! empty($rows)) {
             $sheet->fromArray($rows, null, 'A2');
         }
 
@@ -117,8 +117,8 @@ class ReportController extends Controller
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
-        $filename = 'danh_muc_van_ban_' . date('Ymd_His') . '.' . $format;
-        $tempPath = storage_path('app/' . $filename);
+        $filename = 'danh_muc_van_ban_'.date('Ymd_His').'.'.$format;
+        $tempPath = storage_path('app/'.$filename);
 
         if ($format === 'csv') {
             $writer = new Csv($spreadsheet);
@@ -148,7 +148,7 @@ class ReportController extends Controller
         $file = $request->file('csv_file');
         $handle = fopen($file->getRealPath(), 'r');
 
-        if (!$handle) {
+        if (! $handle) {
             return back()->with('error', 'Không thể đọc tệp CSV.');
         }
 
@@ -160,17 +160,19 @@ class ReportController extends Controller
         while (($row = fgetcsv($handle)) !== false) {
             if (empty($row[0]) || empty($row[1])) {
                 $skipped++;
+
                 continue;
             }
 
             $docNumber = trim($row[0]);
-            $issuedDate = !empty($row[1]) ? date('Y-m-d', strtotime(str_replace('/', '-', trim($row[1])))) : null;
+            $issuedDate = ! empty($row[1]) ? date('Y-m-d', strtotime(str_replace('/', '-', trim($row[1])))) : null;
             $typeName = trim($row[2] ?? 'Công văn');
             $authName = trim($row[3] ?? 'Khác');
             $content = trim($row[4] ?? '');
 
-            if (empty($content) || !$issuedDate) {
+            if (empty($content) || ! $issuedDate) {
                 $skipped++;
+
                 continue;
             }
 
@@ -203,10 +205,10 @@ class ReportController extends Controller
         $term = trim($request->get('q', ''));
         $query = Mlns::query();
 
-        if (!empty($term)) {
+        if (! empty($term)) {
             $query->where(function ($q) use ($term) {
                 $q->where('ten', 'like', "%{$term}%")
-                  ->orWhere('mota', 'like', "%{$term}%");
+                    ->orWhere('mota', 'like', "%{$term}%");
             });
         }
 

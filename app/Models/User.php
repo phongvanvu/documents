@@ -73,19 +73,24 @@ class User extends Authenticatable
 
     public function hasRole(string|array $roles): bool
     {
-        if ($this->isAdmin()) return true;
+        if ($this->isAdmin()) {
+            return true;
+        }
         $roles = (array) $roles;
+
         return in_array($this->role, $roles, true);
     }
 
     // Kiểm tra quyền theo bảng role_permissions
     public function hasPermission(string $permKey): bool
     {
-        if ($this->isAdmin()) return true;
+        if ($this->isAdmin()) {
+            return true;
+        }
 
         static $cachedPermissions = [];
 
-        if (!isset($cachedPermissions[$this->role])) {
+        if (! isset($cachedPermissions[$this->role])) {
             $perms = DB::table('role_permissions')
                 ->where('role', $this->role)
                 ->pluck('perm_key')
@@ -99,9 +104,10 @@ class User extends Authenticatable
     // Accessor cho ảnh đại diện
     public function getAvatarUrlAttribute(): string
     {
-        if (!empty($this->avatar) && file_exists(public_path($this->avatar))) {
+        if (! empty($this->avatar) && file_exists(public_path($this->avatar))) {
             return asset($this->avatar);
         }
+
         return asset('uploads/avatars/default.jpg');
     }
 }

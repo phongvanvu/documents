@@ -19,16 +19,16 @@ class DocumentVersionController extends Controller
         ]);
 
         $file = $request->file('version_file');
-        $uploadSubdir = 'uploads/versions/' . date('Y/m');
+        $uploadSubdir = 'uploads/versions/'.date('Y/m');
         $targetDir = public_path($uploadSubdir);
 
-        if (!is_dir($targetDir)) {
+        if (! is_dir($targetDir)) {
             mkdir($targetDir, 0755, true);
         }
 
-        $safeName = time() . '_' . bin2hex(random_bytes(4)) . '_' . sanitize_upload_filename($file->getClientOriginalName());
+        $safeName = time().'_'.bin2hex(random_bytes(4)).'_'.sanitize_upload_filename($file->getClientOriginalName());
         $file->move($targetDir, $safeName);
-        $filePath = $uploadSubdir . '/' . $safeName;
+        $filePath = $uploadSubdir.'/'.$safeName;
 
         $userId = auth()->id() ?? 1;
 
@@ -54,7 +54,7 @@ class DocumentVersionController extends Controller
         $docId = $version->document_id;
         $verNum = $version->version_number;
 
-        if (!empty($version->file_path) && file_exists(public_path($version->file_path))) {
+        if (! empty($version->file_path) && file_exists(public_path($version->file_path))) {
             @unlink(public_path($version->file_path));
         }
 

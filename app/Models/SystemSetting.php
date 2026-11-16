@@ -27,6 +27,7 @@ class SystemSetting extends Model
         try {
             return Cache::rememberForever("sys_setting_{$key}", function () use ($key, $default) {
                 $record = self::find($key);
+
                 return $record ? $record->setting_value : $default;
             });
         } catch (\Throwable $e) {
@@ -41,7 +42,7 @@ class SystemSetting extends Model
             ['setting_value' => $value]
         );
         Cache::forget("sys_setting_{$key}");
-        Cache::forget("all_sys_settings");
+        Cache::forget('all_sys_settings');
     }
 
     public static function allSettings(): array

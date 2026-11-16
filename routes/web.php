@@ -37,7 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/documents/trash', [DocumentController::class, 'trash'])->name('documents.trash');
     Route::post('/documents/{id}/restore', [DocumentController::class, 'restore'])->name('documents.restore');
     Route::delete('/documents/{id}/force', [DocumentController::class, 'forceDelete'])->name('documents.force-delete');
-    
+
     Route::get('/documents/check-duplicate', [DocumentController::class, 'checkDuplicate'])->name('documents.check-duplicate');
     Route::post('/documents/{id}/favorite', [DocumentController::class, 'toggleFavorite'])->name('documents.favorite');
     Route::post('/documents/{id}/note', [DocumentController::class, 'updateNote'])->name('documents.note');

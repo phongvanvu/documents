@@ -9,7 +9,6 @@ use App\Models\DocumentVersion;
 use App\Models\IssuingAuthority;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DocumentController extends Controller
@@ -18,7 +17,7 @@ class DocumentController extends Controller
     {
         $filters = $request->only([
             'q', 'type_id', 'authority_id', 'status', 'year',
-            'from_date', 'to_date', 'favorite', 'expiring_soon'
+            'from_date', 'to_date', 'favorite', 'expiring_soon',
         ]);
 
         $query = Document::with(['documentType', 'issuingAuthority'])
@@ -92,7 +91,7 @@ class DocumentController extends Controller
         ]);
 
         // Tự động kiểm tra trạng thái hết hạn nếu ngày hết hạn đã qua
-        if (!empty($validated['expired_date']) && Carbon::parse($validated['expired_date'])->isPast()) {
+        if (! empty($validated['expired_date']) && Carbon::parse($validated['expired_date'])->isPast()) {
             $validated['status'] = 'Hết hiệu lực';
         }
 
@@ -107,18 +106,18 @@ class DocumentController extends Controller
         }
 
         // Nếu không phải văn bản mật và có tệp tải lên
-        if (!$isSecret && $request->hasFile('document_file') && $request->file('document_file')->isValid()) {
+        if (! $isSecret && $request->hasFile('document_file') && $request->file('document_file')->isValid()) {
             $file = $request->file('document_file');
-            $uploadSubdir = 'uploads/documents/' . date('Y/m');
+            $uploadSubdir = 'uploads/documents/'.date('Y/m');
             $targetDir = public_path($uploadSubdir);
 
-            if (!is_dir($targetDir)) {
+            if (! is_dir($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
 
-            $safeName = time() . '_' . bin2hex(random_bytes(4)) . '_' . sanitize_upload_filename($file->getClientOriginalName());
+            $safeName = time().'_'.bin2hex(random_bytes(4)).'_'.sanitize_upload_filename($file->getClientOriginalName());
             $file->move($targetDir, $safeName);
-            $filePath = $uploadSubdir . '/' . $safeName;
+            $filePath = $uploadSubdir.'/'.$safeName;
         }
 
         $document = Document::create([
@@ -134,7 +133,7 @@ class DocumentController extends Controller
         ]);
 
         // Nếu có chọn văn bản liên quan
-        if (!empty($validated['related_document_id']) && !empty($validated['relation_type'])) {
+        if (! empty($validated['related_document_id']) && ! empty($validated['relation_type'])) {
             DocumentRelation::create([
                 'document_id' => $document->id,
                 'related_document_id' => $validated['related_document_id'],
@@ -188,7 +187,7 @@ class DocumentController extends Controller
             'is_secret' => 'nullable|boolean',
         ]);
 
-        if (!empty($validated['expired_date']) && Carbon::parse($validated['expired_date'])->isPast()) {
+        if (! empty($validated['expired_date']) && Carbon::parse($validated['expired_date'])->isPast()) {
             $validated['status'] = 'Hết hiệu lực';
         }
 
@@ -201,21 +200,21 @@ class DocumentController extends Controller
             $newFilePath = null;
         } elseif ($request->hasFile('document_file') && $request->file('document_file')->isValid()) {
             $file = $request->file('document_file');
-            $uploadSubdir = 'uploads/documents/' . date('Y/m');
+            $uploadSubdir = 'uploads/documents/'.date('Y/m');
             $targetDir = public_path($uploadSubdir);
 
-            if (!is_dir($targetDir)) {
+            if (! is_dir($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
 
-            $safeName = time() . '_' . bin2hex(random_bytes(4)) . '_' . sanitize_upload_filename($file->getClientOriginalName());
+            $safeName = time().'_'.bin2hex(random_bytes(4)).'_'.sanitize_upload_filename($file->getClientOriginalName());
             $file->move($targetDir, $safeName);
-            $newFilePath = $uploadSubdir . '/' . $safeName;
+            $newFilePath = $uploadSubdir.'/'.$safeName;
         }
 
         // Tự động lưu snapshot phiên bản nếu tệp hoặc nội dung thay đổi
-        if (($oldContent !== $validated['content'] || $oldFile !== $newFilePath) && !empty($oldFile)) {
-            $nextVerNum = 'v' . ($document->versions()->count() + 1);
+        if (($oldContent !== $validated['content'] || $oldFile !== $newFilePath) && ! empty($oldFile)) {
+            $nextVerNum = 'v'.($document->versions()->count() + 1);
             $userId = auth()->id() ?? 1;
             DocumentVersion::create([
                 'document_id' => $document->id,
@@ -286,7 +285,7 @@ class DocumentController extends Controller
         $document = Document::onlyTrashed()->findOrFail($id);
 
         // Xóa tệp vật lý nếu có
-        if (!empty($document->file_path) && file_exists(public_path($document->file_path))) {
+        if (! empty($document->file_path) && file_exists(public_path($document->file_path))) {
             @unlink(public_path($document->file_path));
         }
 
@@ -302,7 +301,7 @@ class DocumentController extends Controller
     public function toggleFavorite($id)
     {
         $document = Document::findOrFail($id);
-        $document->is_favorite = !$document->is_favorite;
+        $document->is_favorite = ! $document->is_favorite;
         $document->save();
 
         return response()->json([
@@ -343,10 +342,10 @@ class DocumentController extends Controller
             ]);
         }
 
-        $escapedLike = '%' . addcslashes($docNum, '%_\\') . '%';
+        $escapedLike = '%'.addcslashes($docNum, '%_\\').'%';
 
         $matches = Document::with(['documentType', 'issuingAuthority'])
-            ->when($excludeId > 0, fn($q) => $q->where('id', '!=', $excludeId))
+            ->when($excludeId > 0, fn ($q) => $q->where('id', '!=', $excludeId))
             ->where('document_number', 'like', $escapedLike)
             ->orderByRaw('CASE WHEN LOWER(document_number) = LOWER(?) THEN 0 ELSE 1 END', [$docNum])
             ->orderBy('issued_date', 'desc')
@@ -375,7 +374,7 @@ class DocumentController extends Controller
         return response()->json([
             'status' => 'success',
             'exists' => $documents->isNotEmpty(),
-            'exact_exists' => $documents->contains(fn($d) => $d['is_exact']),
+            'exact_exists' => $documents->contains(fn ($d) => $d['is_exact']),
             'count' => $documents->count(),
             'documents' => $documents,
         ]);
@@ -386,12 +385,12 @@ class DocumentController extends Controller
     {
         $document = Document::findOrFail($id);
 
-        if (!$document->file_exists) {
+        if (! $document->file_exists) {
             return back()->with('error', 'Tệp tin không tồn tại trên máy chủ.');
         }
 
         $fullPath = public_path($document->file_path);
-        if (!file_exists($fullPath)) {
+        if (! file_exists($fullPath)) {
             $fullPath = base_path($document->file_path);
         }
 

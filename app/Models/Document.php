@@ -85,13 +85,19 @@ class Document extends Model
     {
         $direct = $this->relations()->with('relatedDocument')->get()->map(function ($rel) {
             $doc = $rel->relatedDocument;
-            if ($doc) $doc->relation_type_label = $rel->relation_type;
+            if ($doc) {
+                $doc->relation_type_label = $rel->relation_type;
+            }
+
             return $doc;
         })->filter();
 
         $inverse = $this->inverseRelations()->with('document')->get()->map(function ($rel) {
             $doc = $rel->document;
-            if ($doc) $doc->relation_type_label = 'Được ' . strtolower($rel->relation_type);
+            if ($doc) {
+                $doc->relation_type_label = 'Được '.strtolower($rel->relation_type);
+            }
+
             return $doc;
         })->filter();
 
@@ -102,30 +108,40 @@ class Document extends Model
     public function getIsSecretAttribute(): bool
     {
         $num = mb_strtoupper($this->document_number ?? '', 'UTF-8');
-        return strpos($num, '-M') !== false 
-            || strpos($num, '/M') !== false 
-            || strpos($num, ' M ') !== false 
+
+        return strpos($num, '-M') !== false
+            || strpos($num, '/M') !== false
+            || strpos($num, ' M ') !== false
             || strpos($num, 'MẬT') !== false;
     }
 
     // Kiểm tra tệp đính kèm có tồn tại trên đĩa không
     public function getFileExistsAttribute(): bool
     {
-        if (empty($this->file_path)) return false;
+        if (empty($this->file_path)) {
+            return false;
+        }
+
         return file_exists(public_path($this->file_path)) || file_exists(base_path($this->file_path));
     }
 
     // Đường dẫn truy cập URL của tệp
     public function getFileUrlAttribute(): ?string
     {
-        if (empty($this->file_path)) return null;
+        if (empty($this->file_path)) {
+            return null;
+        }
+
         return asset($this->file_path);
     }
 
     // Kiểm tra văn bản đã hết hạn chưa
     public function getIsExpiredAttribute(): bool
     {
-        if (empty($this->expired_date)) return false;
+        if (empty($this->expired_date)) {
+            return false;
+        }
+
         return Carbon::parse($this->expired_date)->isPast();
     }
 
@@ -145,39 +161,39 @@ class Document extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         // Tìm kiếm theo từ khóa (Số ký hiệu hoặc trích yếu nội dung)
-        if (!empty($filters['q'])) {
+        if (! empty($filters['q'])) {
             $term = trim($filters['q']);
             $query->where(function ($q) use ($term) {
                 $q->where('document_number', 'like', "%{$term}%")
-                  ->orWhere('content', 'like', "%{$term}%");
+                    ->orWhere('content', 'like', "%{$term}%");
             });
         }
 
         // Lọc theo Loại văn bản
-        if (!empty($filters['type_id'])) {
+        if (! empty($filters['type_id'])) {
             $query->where('document_type_id', (int) $filters['type_id']);
         }
 
         // Lọc theo Cơ quan ban hành
-        if (!empty($filters['authority_id'])) {
+        if (! empty($filters['authority_id'])) {
             $query->where('authority_id', (int) $filters['authority_id']);
         }
 
         // Lọc theo Trạng thái hiệu lực
-        if (!empty($filters['status']) && $filters['status'] !== 'all') {
+        if (! empty($filters['status']) && $filters['status'] !== 'all') {
             $query->where('status', $filters['status']);
         }
 
         // Lọc theo Năm ban hành
-        if (!empty($filters['year'])) {
+        if (! empty($filters['year'])) {
             $query->whereYear('issued_date', (int) $filters['year']);
         }
 
         // Lọc theo khoảng ngày ban hành
-        if (!empty($filters['from_date'])) {
+        if (! empty($filters['from_date'])) {
             $query->whereDate('issued_date', '>=', $filters['from_date']);
         }
-        if (!empty($filters['to_date'])) {
+        if (! empty($filters['to_date'])) {
             $query->whereDate('issued_date', '<=', $filters['to_date']);
         }
 
@@ -187,11 +203,11 @@ class Document extends Model
         }
 
         // Lọc văn bản sắp hết hạn
-        if (!empty($filters['expiring_soon'])) {
+        if (! empty($filters['expiring_soon'])) {
             $days = (int) $filters['expiring_soon'];
             $query->whereNotNull('expired_date')
-                  ->whereDate('expired_date', '>=', now())
-                  ->whereDate('expired_date', '<=', now()->addDays($days));
+                ->whereDate('expired_date', '>=', now())
+                ->whereDate('expired_date', '<=', now()->addDays($days));
         }
 
         return $query;

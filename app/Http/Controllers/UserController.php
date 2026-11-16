@@ -13,6 +13,7 @@ class UserController extends Controller
     public function index()
     {
         $users = User::withCount('logs')->orderBy('id', 'desc')->paginate(15);
+
         return view('users.index', compact('users'));
     }
 
@@ -53,6 +54,7 @@ class UserController extends Controller
     public function edit($id)
     {
         $user = User::findOrFail($id);
+
         return view('users.edit', compact('user'));
     }
 
@@ -71,7 +73,7 @@ class UserController extends Controller
         $user->email = $validated['email'] ?? null;
         $user->role = $validated['role'];
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
         }
 
@@ -127,7 +129,7 @@ class UserController extends Controller
                 'perm_key' => $permKey,
             ])->exists();
 
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('role_permissions')->insert([
                     'role' => $role,
                     'perm_key' => $permKey,
@@ -140,7 +142,7 @@ class UserController extends Controller
             ])->delete();
         }
 
-        log_activity("Thay đổi quyền ({$permKey}) cho vai trò ({$role}): " . ($enable ? 'Bật' : 'Tắt'));
+        log_activity("Thay đổi quyền ({$permKey}) cho vai trò ({$role}): ".($enable ? 'Bật' : 'Tắt'));
 
         return response()->json(['status' => 'success', 'message' => 'Cập nhật quyền thành công!']);
     }
@@ -149,6 +151,7 @@ class UserController extends Controller
     public function sessions()
     {
         $sessions = UserSession::with('user')->orderBy('last_activity', 'desc')->paginate(20);
+
         return view('users.sessions', compact('sessions'));
     }
 
