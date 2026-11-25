@@ -28,7 +28,7 @@ class ActivityLog extends Model
     {
         try {
             self::create([
-                'user_id' => $userId ?? auth()->id() ?? 0,
+                'user_id' => $userId ?? auth()->id() ?? null,
                 'action' => $action,
                 'created_at' => now(),
             ]);

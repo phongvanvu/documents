@@ -432,8 +432,14 @@ class DocumentController extends Controller
 
         // Khi người dùng chủ động bấm nút "Chạy OCR", xử lý đồng bộ ngay để trang tải lại có kết quả tức thì
         ProcessPdfOcrJob::dispatchSync($document->id, 'document');
-        log_activity("Hoàn thành nhận diện OCR cho văn bản: {$document->document_number} (ID: {$document->id})");
+        $document->refresh();
 
-        return back()->with('success', 'Nhận diện OCR hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
+        if ($document->ocr_status === 'completed') {
+            log_activity("Hoàn thành nhận diện OCR cho văn bản: {$document->document_number} (ID: {$document->id})");
+
+            return back()->with('success', 'Nhận diện OCR hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
+        }
+
+        return back()->with('error', 'Quá trình nhận diện OCR không thành công. Vui lòng kiểm tra lại dịch vụ Paperless-ngx.');
     }
 }

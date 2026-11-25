@@ -157,8 +157,14 @@ class DocumentAttachmentController extends Controller
         }
 
         ProcessPdfOcrJob::dispatchSync($attachment->id, 'attachment');
-        log_activity("Hoàn thành nhận diện OCR cho phụ lục: {$attachment->attachment_title} (ID: {$attachment->id})");
+        $attachment->refresh();
 
-        return back()->with('success', 'Nhận diện OCR cho phụ lục hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
+        if ($attachment->ocr_status === 'completed') {
+            log_activity("Hoàn thành nhận diện OCR cho phụ lục: {$attachment->attachment_title} (ID: {$attachment->id})");
+
+            return back()->with('success', 'Nhận diện OCR cho phụ lục hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
+        }
+
+        return back()->with('error', 'Quá trình nhận diện OCR cho phụ lục không thành công.');
     }
 }
