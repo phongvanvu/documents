@@ -422,9 +422,10 @@ class DocumentController extends Controller
             return back()->with('error', 'Văn bản không có tệp đính kèm để nhận diện OCR.');
         }
 
-        ProcessPdfOcrJob::dispatch($document->id, 'document');
-        log_activity("Yêu cầu nhận diện OCR cho văn bản: {$document->document_number} (ID: {$document->id})");
+        // Khi người dùng chủ động bấm nút "Chạy OCR", xử lý đồng bộ ngay để trang tải lại có kết quả tức thì
+        ProcessPdfOcrJob::dispatchSync($document->id, 'document');
+        log_activity("Hoàn thành nhận diện OCR cho văn bản: {$document->document_number} (ID: {$document->id})");
 
-        return back()->with('success', 'Đã đưa tệp vào hàng đợi nhận diện OCR. Hệ thống đang tiến hành bóc tách chữ trong nền.');
+        return back()->with('success', 'Nhận diện OCR hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
     }
 }

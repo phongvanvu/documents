@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Document;
 use App\Models\DocumentAttachment;
 use App\Services\Ocr\OcrManager;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -74,7 +75,19 @@ class ProcessPdfOcrJob implements ShouldQueue
 
         try {
             $driver = $ocrManager->driver();
-            $result = $driver->process($fullPath);
+
+            $options = [];
+            if ($this->modelType === 'document') {
+                $options['title'] = trim(($model->document_number ?? '').' '.($model->summary ?? $model->title ?? ''));
+                $docDate = $model->issue_date ?? $model->effective_date ?? $model->created_at ?? now();
+                $options['created'] = Carbon::parse($docDate)->format('Y-m-d');
+            } else {
+                $options['title'] = trim(($model->attachment_title ?? 'Phụ lục').' - '.($model->document?->document_number ?? ''));
+                $docDate = $model->document?->issue_date ?? $model->document?->effective_date ?? $model->created_at ?? now();
+                $options['created'] = Carbon::parse($docDate)->format('Y-m-d');
+            }
+
+            $result = $driver->process($fullPath, $options);
 
             if ($result->success) {
                 $model->update([

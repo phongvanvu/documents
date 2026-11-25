@@ -152,9 +152,9 @@ class DocumentAttachmentController extends Controller
             return back()->with('error', 'Phụ lục không có tệp đính kèm để nhận diện OCR.');
         }
 
-        ProcessPdfOcrJob::dispatch($attachment->id, 'attachment');
-        log_activity("Yêu cầu nhận diện OCR cho phụ lục: {$attachment->attachment_title} (ID: {$attachment->id})");
+        ProcessPdfOcrJob::dispatchSync($attachment->id, 'attachment');
+        log_activity("Hoàn thành nhận diện OCR cho phụ lục: {$attachment->attachment_title} (ID: {$attachment->id})");
 
-        return back()->with('success', 'Đã đưa phụ lục vào hàng đợi nhận diện OCR. Hệ thống đang tiến hành bóc tách chữ trong nền.');
+        return back()->with('success', 'Nhận diện OCR cho phụ lục hoàn tất! Toàn văn và tệp Searchable PDF đã sẵn sàng.');
     }
 }

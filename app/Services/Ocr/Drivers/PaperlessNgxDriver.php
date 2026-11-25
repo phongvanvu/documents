@@ -59,12 +59,17 @@ class PaperlessNgxDriver implements OcrDriverInterface
             $fileHandle = fopen($absolutePath, 'r');
 
             // 1. Tải tệp lên Paperless-ngx qua POST /api/documents/post_document/
+            $postData = [
+                'title' => $options['title'] ?? pathinfo($fileName, PATHINFO_FILENAME),
+            ];
+            if (! empty($options['created'])) {
+                $postData['created'] = $options['created'];
+            }
+
             $uploadResponse = Http::timeout($this->timeout)
                 ->withHeaders($this->getHeaders())
                 ->attach('document', $fileHandle, $fileName)
-                ->post("{$this->baseUrl}/api/documents/post_document/", [
-                    'title' => pathinfo($fileName, PATHINFO_FILENAME),
-                ]);
+                ->post("{$this->baseUrl}/api/documents/post_document/", $postData);
 
             if (is_resource($fileHandle)) {
                 fclose($fileHandle);
@@ -152,17 +157,39 @@ class PaperlessNgxDriver implements OcrDriverInterface
                     continue;
                 }
 
-                $tasks = $response->json();
-                if (is_array($tasks)) {
-                    $task = isset($tasks[0]) ? $tasks[0] : $tasks;
-                    $status = $task['status'] ?? '';
+                $data = $response->json();
+                $tasksList = [];
+                if (isset($data['results']) && is_array($data['results'])) {
+                    $tasksList = $data['results'];
+                } elseif (is_array($data)) {
+                    $tasksList = isset($data[0]) ? $data : [$data];
+                }
 
-                    if ($status === 'SUCCESS' && ! empty($task['related_document'])) {
-                        return (int) $task['related_document'];
+                if (! empty($tasksList)) {
+                    $task = $tasksList[0];
+                    $status = strtolower($task['status'] ?? '');
+
+                    if ($status === 'success') {
+                        // Paperless-ngx v3+: related_document_ids hoặc related_document
+                        if (! empty($task['related_document_ids'])) {
+                            $docId = is_array($task['related_document_ids'])
+                                ? $task['related_document_ids'][0]
+                                : explode(',', (string) $task['related_document_ids'])[0];
+
+                            return (int) trim($docId);
+                        }
+
+                        if (! empty($task['related_document'])) {
+                            return (int) $task['related_document'];
+                        }
+
+                        if (! empty($task['result_data']['document_id'])) {
+                            return (int) $task['result_data']['document_id'];
+                        }
                     }
 
-                    if ($status === 'FAILURE') {
-                        Log::error('Paperless-ngx Task thất bại: '.($task['result'] ?? 'Không rõ lý do'));
+                    if ($status === 'failure' || $status === 'failed') {
+                        Log::error('Paperless-ngx Task thất bại: '.($task['result'] ?? json_encode($task['result_data'] ?? 'Không rõ lý do')));
 
                         return null;
                     }
