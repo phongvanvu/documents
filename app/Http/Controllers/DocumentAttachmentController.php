@@ -146,6 +146,9 @@ class DocumentAttachmentController extends Controller
     // Yêu cầu nhận diện lại OCR cho phụ lục đính kèm
     public function triggerOcr($id)
     {
+        // Tăng giới hạn thời gian thực thi lên 300 giây cho tiến trình OCR đồng bộ
+        @set_time_limit(300);
+
         $attachment = DocumentAttachment::findOrFail($id);
 
         if (empty($attachment->attachment_path)) {

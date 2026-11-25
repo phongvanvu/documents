@@ -50,6 +50,8 @@ class PaperlessNgxDriver implements OcrDriverInterface
 
     public function process(string $absolutePath, array $options = []): OcrResult
     {
+        @set_time_limit(300);
+
         if (! file_exists($absolutePath)) {
             return OcrResult::failed("Không tìm thấy tệp tin cần xử lý: {$absolutePath}", $this->getName());
         }
@@ -141,9 +143,10 @@ class PaperlessNgxDriver implements OcrDriverInterface
         }
     }
 
-    protected function waitForTaskCompletion(string $taskId, int $maxRetries = 40, int $intervalSec = 2): ?int
+    protected function waitForTaskCompletion(string $taskId, int $maxRetries = 60, int $intervalSec = 2): ?int
     {
         for ($i = 0; $i < $maxRetries; $i++) {
+            @set_time_limit(120);
             sleep($intervalSec);
 
             try {

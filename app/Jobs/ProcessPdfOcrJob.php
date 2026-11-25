@@ -28,6 +28,8 @@ class ProcessPdfOcrJob implements ShouldQueue
      */
     public function handle(OcrManager $ocrManager): void
     {
+        @set_time_limit(300);
+
         if (! $ocrManager->isOcrEnabled()) {
             return;
         }

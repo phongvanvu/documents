@@ -416,6 +416,9 @@ class DocumentController extends Controller
     // Yêu cầu nhận diện lại OCR cho văn bản
     public function triggerOcr($id)
     {
+        // Tăng giới hạn thời gian thực thi lên 300 giây cho tiến trình OCR đồng bộ
+        @set_time_limit(300);
+
         $document = Document::findOrFail($id);
 
         if (empty($document->file_path)) {
