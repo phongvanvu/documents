@@ -40,7 +40,7 @@ class PaperlessNgxDriver implements OcrDriverInterface
         try {
             $response = Http::timeout(3)
                 ->withHeaders($this->getHeaders())
-                ->get("{$this->baseUrl}/api/");
+                ->get("{$this->baseUrl}/api/documents/");
 
             return $response->successful();
         } catch (\Throwable $e) {
