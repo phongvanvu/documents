@@ -348,7 +348,7 @@
 
                     <!-- HÀNG 4: TỆP ĐÍNH KÈM -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold" for="document_file">Tệp văn bản chính (PDF, Word, Excel, ZIP... tối đa 120MB)</label>
+                        <label class="form-label fw-semibold" for="document_file">Tệp văn bản chính (PDF, Word, Excel, ZIP... tối đa 256MB)</label>
                         <input type="file" name="document_file" id="document_file" class="form-control @error('document_file') is-invalid @enderror"
                                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.zip,.rar">
                         @error('document_file')
@@ -367,11 +367,14 @@
                     </div>
 
                     <!-- Mật Checkbox -->
-                    <div class="form-check form-switch mb-4">
-                        <input class="form-check-input" type="checkbox" name="is_secret" id="is_secret" value="1" {{ old('is_secret') ? 'checked' : '' }}>
+                    <div class="form-check form-switch mb-4 p-3 bg-light rounded-3 border">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" name="is_secret" id="is_secret" value="1" {{ old('is_secret') ? 'checked' : '' }}>
                         <label class="form-check-label fw-semibold text-danger" for="is_secret">
-                            <i class="fas fa-user-secret me-1"></i>Đánh dấu văn bản MẬT (Hệ thống sẽ không lưu tệp tải lên)
+                            <i class="fas fa-user-shield me-1"></i>Văn bản nội bộ / Mật (Khóa quyền xem: Chỉ tài khoản Quản trị viên - Admin mới đọc được)
                         </label>
+                        <div class="form-text text-muted ms-4">
+                            Khi bật tùy chọn này, toàn bộ người dùng thông thường trong mạng LAN (Editor, Viewer) sẽ không thể tìm kiếm, xem nội dung hay tải tệp văn bản này.
+                        </div>
                     </div>
 
                     <!-- SUBMIT BUTTONS -->

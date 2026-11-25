@@ -124,7 +124,7 @@
                                     {{ $doc->document_number }}
                                 </a>
                                 @if($doc->is_secret)
-                                    <span class="badge bg-danger ms-1 small">MẬT</span>
+                                    <span class="badge bg-danger ms-1 small" title="Văn bản nội bộ / Mật: Chỉ Admin mới nhìn thấy"><i class="fas fa-user-shield me-1"></i>MẬT</span>
                                 @endif
                                 <div class="text-muted small mt-1 d-flex flex-wrap gap-1 align-items-center">
                                     <span class="badge bg-light text-secondary border">{{ $doc->documentType?->type_name ?? 'Chưa phân loại' }}</span>

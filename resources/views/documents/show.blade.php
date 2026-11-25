@@ -38,7 +38,7 @@
             <h4 class="fw-bold mb-0 text-danger">{{ $document->document_number }}</h4>
             <span class="{{ $document->status_badge_class }} fs-6">{{ $document->status }}</span>
             @if($document->is_secret)
-                <span class="badge bg-dark">VĂN BẢN MẬT</span>
+                <span class="badge bg-danger shadow-sm"><i class="fas fa-user-shield me-1"></i>VĂN BẢN MẬT (CHỈ ADMIN)</span>
             @endif
         </div>
         <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="toggleFavoriteShow({{ $document->id }}, this)">

@@ -14,6 +14,10 @@ class DocumentAttachmentController extends Controller
     {
         $document = Document::findOrFail($documentId);
 
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Bạn không có quyền thao tác trên văn bản này.');
+        }
+
         $validated = $request->validate([
             'attachment_title' => 'required|string|max:255',
             'attachment_type' => 'required|string|max:100',
@@ -67,6 +71,11 @@ class DocumentAttachmentController extends Controller
     public function destroy($id)
     {
         $attachment = DocumentAttachment::findOrFail($id);
+
+        if (! $attachment->document?->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Bạn không có quyền thao tác trên văn bản này.');
+        }
+
         $docId = $attachment->document_id;
         $title = $attachment->attachment_title;
 
@@ -84,6 +93,10 @@ class DocumentAttachmentController extends Controller
     {
         $attachment = DocumentAttachment::findOrFail($id);
 
+        if (! $attachment->document?->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Bạn không có quyền tải tệp đính kèm của văn bản này.');
+        }
+
         if (! $attachment->file_exists) {
             return back()->with('error', 'Tệp tin không tồn tại trên máy chủ.');
         }
@@ -99,6 +112,10 @@ class DocumentAttachmentController extends Controller
     public function downloadAllZip($documentId)
     {
         $document = Document::with('attachments')->findOrFail($documentId);
+
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Bạn không có quyền tải tệp của văn bản này.');
+        }
 
         if ($document->attachments->isEmpty() && empty($document->file_path)) {
             return back()->with('error', 'Văn bản không có tệp đính kèm nào.');
@@ -151,6 +168,10 @@ class DocumentAttachmentController extends Controller
         @set_time_limit(300);
 
         $attachment = DocumentAttachment::findOrFail($id);
+
+        if (! $attachment->document?->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Bạn không có quyền thao tác trên văn bản này.');
+        }
 
         if (empty($attachment->attachment_path)) {
             return back()->with('error', 'Phụ lục không có tệp đính kèm để nhận diện OCR.');

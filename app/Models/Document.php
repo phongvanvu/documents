@@ -34,6 +34,7 @@ class Document extends Model
         'is_favorite',
         'personal_note',
         'tags',
+        'is_secret',
         'deleted_at',
     ];
 
@@ -44,6 +45,7 @@ class Document extends Model
             'effective_date' => 'date:Y-m-d',
             'expired_date' => 'date:Y-m-d',
             'is_favorite' => 'boolean',
+            'is_secret' => 'boolean',
             'ocr_processed_at' => 'datetime',
             'created_at' => 'datetime',
             'deleted_at' => 'datetime',
@@ -110,15 +112,45 @@ class Document extends Model
         return $direct->merge($inverse)->unique('id');
     }
 
-    // Kiểm tra văn bản Mật
+    // Kiểm tra văn bản Mật / Nội bộ chỉ Admin xem
     public function getIsSecretAttribute(): bool
     {
+        if (! empty($this->attributes['is_secret'])) {
+            return true;
+        }
+
         $num = mb_strtoupper($this->document_number ?? '', 'UTF-8');
 
-        return strpos($num, '-M') !== false
-            || strpos($num, '/M') !== false
-            || strpos($num, ' M ') !== false
-            || strpos($num, 'MẬT') !== false;
+        return str_contains($num, '-M')
+            || str_contains($num, '/M')
+            || str_contains($num, ' M ')
+            || str_contains($num, 'MẬT');
+    }
+
+    // Kiểm tra người dùng có quyền xem văn bản này không
+    public function canBeViewedBy(?User $user = null): bool
+    {
+        if (! $this->is_secret) {
+            return true;
+        }
+
+        if (func_num_args() === 0) {
+            $user = auth()->user();
+        }
+
+        return (bool) ($user && $user->isAdmin());
+    }
+
+    // Lọc văn bản theo quyền truy cập của người dùng (chỉ Admin mới được xem văn bản Mật)
+    public function scopeAccessibleBy($query, ?User $user = null)
+    {
+        $user = $user ?? auth()->user();
+
+        if ($user && $user->isAdmin()) {
+            return $query;
+        }
+
+        return $query->where('is_secret', false);
     }
 
     // Kiểm tra tệp đính kèm có tồn tại trên đĩa không

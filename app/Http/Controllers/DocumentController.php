@@ -22,6 +22,7 @@ class DocumentController extends Controller
         ]);
 
         $query = Document::with(['documentType', 'issuingAuthority'])
+            ->accessibleBy(auth()->user())
             ->filter($filters);
 
         // Sắp xếp
@@ -97,18 +98,16 @@ class DocumentController extends Controller
             $validated['status'] = 'Hết hiệu lực';
         }
 
-        // Xử lý tệp đính kèm
-        $filePath = null;
+        // Xử lý cờ văn bản mật: tự động nhận diện theo số hiệu hoặc người dùng chủ động tích chọn
         $isSecret = $request->boolean('is_secret');
-
-        // Kiểm tra xem số hiệu có ký hiệu mật không
         $checkDoc = new Document(['document_number' => $validated['document_number']]);
         if ($checkDoc->is_secret) {
             $isSecret = true;
         }
 
-        // Nếu không phải văn bản mật và có tệp tải lên
-        if (! $isSecret && $request->hasFile('document_file') && $request->file('document_file')->isValid()) {
+        // Xử lý tệp đính kèm
+        $filePath = null;
+        if ($request->hasFile('document_file') && $request->file('document_file')->isValid()) {
             $file = $request->file('document_file');
             $uploadSubdir = 'uploads/documents/'.date('Y/m');
             $targetDir = public_path($uploadSubdir);
@@ -132,6 +131,7 @@ class DocumentController extends Controller
             'status' => $validated['status'],
             'content' => $validated['content'],
             'file_path' => $filePath,
+            'is_secret' => $isSecret,
         ]);
 
         // Nếu có chọn văn bản liên quan
@@ -163,6 +163,10 @@ class DocumentController extends Controller
             'versions.uploader',
         ])->findOrFail($id);
 
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền truy cập văn bản này.');
+        }
+
         $relatedDocuments = $document->allRelatedDocuments();
 
         return view('documents.show', compact('document', 'relatedDocuments'));
@@ -171,6 +175,11 @@ class DocumentController extends Controller
     public function edit($id)
     {
         $document = Document::findOrFail($id);
+
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền chỉnh sửa văn bản này.');
+        }
+
         $documentTypes = DocumentType::orderBy('type_name')->get();
         $authorities = IssuingAuthority::orderBy('authority_name')->get();
 
@@ -180,6 +189,10 @@ class DocumentController extends Controller
     public function update(Request $request, $id)
     {
         $document = Document::findOrFail($id);
+
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền chỉnh sửa văn bản này.');
+        }
 
         $validated = $request->validate([
             'document_number' => 'required|string|max:255',
@@ -207,9 +220,12 @@ class DocumentController extends Controller
         $newFilePath = $document->file_path;
 
         $isSecret = $request->boolean('is_secret');
-        if ($isSecret) {
-            $newFilePath = null;
-        } elseif ($request->hasFile('document_file') && $request->file('document_file')->isValid()) {
+        $checkDoc = new Document(['document_number' => $validated['document_number']]);
+        if ($checkDoc->is_secret) {
+            $isSecret = true;
+        }
+
+        if ($request->hasFile('document_file') && $request->file('document_file')->isValid()) {
             $file = $request->file('document_file');
             $uploadSubdir = 'uploads/documents/'.date('Y/m');
             $targetDir = public_path($uploadSubdir);
@@ -249,6 +265,7 @@ class DocumentController extends Controller
             'status' => $validated['status'],
             'content' => $validated['content'],
             'file_path' => $newFilePath,
+            'is_secret' => $isSecret,
         ]);
 
         if ($newFilePath !== $oldFile && ! empty($newFilePath)) {
@@ -270,6 +287,11 @@ class DocumentController extends Controller
     public function destroy($id)
     {
         $document = Document::findOrFail($id);
+
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền thao tác.');
+        }
+
         $document->delete(); // Soft delete
 
         log_activity("Chuyển văn bản vào thùng rác: {$document->document_number} (ID: {$document->id})");
@@ -406,6 +428,10 @@ class DocumentController extends Controller
     {
         $document = Document::findOrFail($id);
 
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền tải tệp.');
+        }
+
         if (! $document->file_exists) {
             return back()->with('error', 'Tệp tin không tồn tại trên máy chủ.');
         }
@@ -425,6 +451,10 @@ class DocumentController extends Controller
         @set_time_limit(300);
 
         $document = Document::findOrFail($id);
+
+        if (! $document->canBeViewedBy(auth()->user())) {
+            abort(403, 'Văn bản nội bộ / Mật. Chỉ Quản trị viên (Admin) mới có quyền thao tác.');
+        }
 
         if (empty($document->file_path)) {
             return back()->with('error', 'Văn bản không có tệp đính kèm để nhận diện OCR.');
