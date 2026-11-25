@@ -77,7 +77,7 @@ class DocumentController extends Controller
             'expired_date' => 'nullable|date',
             'status' => 'required|string|max:50',
             'content' => 'required|string',
-            'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,zip,rar|max:122880', // 120MB
+            'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,zip,rar|max:262144', // 256MB
             'is_secret' => 'nullable|boolean',
             'related_document_id' => 'nullable|exists:documents,id',
             'relation_type' => 'nullable|string|max:50',
@@ -87,8 +87,9 @@ class DocumentController extends Controller
             'authority_id.required' => 'Vui lòng chọn cơ quan ban hành.',
             'issued_date.required' => 'Vui lòng chọn ngày ban hành.',
             'content.required' => 'Vui lòng nhập trích yếu nội dung văn bản.',
-            'document_file.max' => 'Dung lượng tệp không được vượt quá 120MB.',
+            'document_file.max' => 'Dung lượng tệp không được vượt quá 256MB.',
             'document_file.mimes' => 'Định dạng tệp không được hỗ trợ.',
+            'document_file.uploaded' => 'Tải tệp tin lên máy chủ thất bại. Tệp có thể vượt quá dung lượng cho phép hoặc bị gián đoạn kết nối khi tải lên.',
         ]);
 
         // Tự động kiểm tra trạng thái hết hạn nếu ngày hết hạn đã qua
@@ -189,8 +190,12 @@ class DocumentController extends Controller
             'expired_date' => 'nullable|date',
             'status' => 'required|string|max:50',
             'content' => 'required|string',
-            'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,zip,rar|max:122880',
+            'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,zip,rar|max:262144',
             'is_secret' => 'nullable|boolean',
+        ], [
+            'document_file.max' => 'Dung lượng tệp không được vượt quá 256MB.',
+            'document_file.mimes' => 'Định dạng tệp không được hỗ trợ.',
+            'document_file.uploaded' => 'Tải tệp tin lên máy chủ thất bại. Tệp có thể vượt quá dung lượng cho phép hoặc bị gián đoạn kết nối khi tải lên.',
         ]);
 
         if (! empty($validated['expired_date']) && Carbon::parse($validated['expired_date'])->isPast()) {

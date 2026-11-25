@@ -17,12 +17,13 @@ class DocumentAttachmentController extends Controller
         $validated = $request->validate([
             'attachment_title' => 'required|string|max:255',
             'attachment_type' => 'required|string|max:100',
-            'attachment_file' => 'required|file|max:122880',
+            'attachment_file' => 'required|file|max:262144',
             'note' => 'nullable|string',
         ], [
             'attachment_title.required' => 'Vui lòng nhập tên tài liệu kèm theo.',
             'attachment_file.required' => 'Vui lòng chọn tệp tải lên.',
-            'attachment_file.max' => 'Dung lượng tệp tối đa là 120MB.',
+            'attachment_file.max' => 'Dung lượng tệp tối đa là 256MB.',
+            'attachment_file.uploaded' => 'Tải tệp đính kèm lên máy chủ thất bại. Tệp có thể vượt quá dung lượng cho phép hoặc bị gián đoạn mạng.',
         ]);
 
         $file = $request->file('attachment_file');
