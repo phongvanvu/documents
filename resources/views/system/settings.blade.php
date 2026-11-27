@@ -181,7 +181,7 @@
                         <i class="fas fa-server me-1"></i>Paperless-ngx: {{ $ocrStats['driver_available'] ? 'Sẵn sàng' : 'Chưa chạy' }}
                     </span>
                     <span class="badge {{ $ocrStats['worker_online'] ? 'bg-primary' : 'bg-secondary' }}"
-                          title="{{ ! empty($ocrStats['worker_heartbeat']['updated_at']) ? 'Cập nhật lúc: '.\Carbon\Carbon::parse($ocrStats['worker_heartbeat']['updated_at'])->format('H:i:s d/m/Y') : 'Chưa có tín hiệu từ Worker' }}">
+                          title="{{ ! empty($ocrStats['worker_heartbeat']['updated_at']) ? 'Cập nhật lúc: '.\Carbon\Carbon::parse($ocrStats['worker_heartbeat']['updated_at'])->timezone(config('app.timezone'))->format('H:i:s d/m/Y') : 'Chưa có tín hiệu từ Worker' }}">
                         <i class="fas fa-microchip me-1"></i>Worker nền: {{ $ocrStats['worker_online'] ? 'Đang chạy' : 'Chưa chạy' }}
                     </span>
                     <span class="badge bg-info text-dark">
@@ -213,7 +213,7 @@
                         <i class="fas fa-history text-secondary me-1"></i>
                         <strong>Đợt chạy gần nhất:</strong> {{ $ocrStats['auto_status']['message'] }}
                         @if(! empty($ocrStats['auto_status']['last_checked_at']))
-                            <span class="text-muted ms-2">({{ \Carbon\Carbon::parse($ocrStats['auto_status']['last_checked_at'])->format('H:i:s d/m/Y') }})</span>
+                            <span class="text-muted ms-2">({{ \Carbon\Carbon::parse($ocrStats['auto_status']['last_checked_at'])->timezone(config('app.timezone'))->format('H:i:s d/m/Y') }})</span>
                         @endif
                     </div>
                 @endif
