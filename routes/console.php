@@ -21,3 +21,8 @@ Artisan::command('documents:check-expiry', function () {
 
 // Lên lịch chạy hàng ngày vào lúc 00:00
 Schedule::command('documents:check-expiry')->daily();
+
+// Quét và nhận diện OCR định kỳ cho các tệp PDF chưa OCR (chạy từng đợt nhỏ tránh quá tải máy)
+Schedule::command('ocr:process-pending')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(30);

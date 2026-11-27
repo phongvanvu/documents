@@ -73,7 +73,7 @@ class ReportController extends Controller
     public function export(Request $request)
     {
         $format = $request->get('format', 'xlsx'); // 'xlsx' hoặc 'csv'
-        $filters = $request->only(['q', 'type_id', 'authority_id', 'status', 'year', 'from_date', 'to_date']);
+        $filters = $request->only(['q', 'full_text', 'type_id', 'authority_id', 'status', 'year', 'from_date', 'to_date']);
 
         $documents = Document::with(['documentType', 'issuingAuthority'])
             ->filter($filters)

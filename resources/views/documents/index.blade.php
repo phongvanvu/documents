@@ -3,13 +3,25 @@
 @section('title', 'Danh sách văn bản - ' . get_setting('site_title'))
 
 @section('content')
+@php
+    $isFullText = request()->boolean('full_text');
+@endphp
 <div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-body p-4">
         <!-- HEADER & ACTIONS -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
             <div>
                 <h4 class="fw-bold mb-1 text-dark"><i class="fas fa-file-contract text-danger me-2"></i>Danh mục Văn bản Pháp quy</h4>
-                <p class="text-muted small mb-0">Tìm thấy <span class="fw-bold text-danger">{{ number_format($documents->total()) }}</span> văn bản phù hợp</p>
+                <p class="text-muted small mb-0">
+                    Tìm thấy <span class="fw-bold text-danger">{{ number_format($documents->total()) }}</span> văn bản phù hợp
+                    @if(request('q'))
+                        @if($isFullText)
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1"><i class="fas fa-file-alt me-1"></i>Đang tìm toàn văn (OCR)</span>
+                        @else
+                            <span class="badge bg-light text-secondary border ms-1">Chỉ tìm số hiệu &amp; trích yếu</span>
+                        @endif
+                    @endif
+                </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('reports.export', request()->all()) }}" class="btn btn-outline-success btn-sm rounded-pill px-3">
@@ -29,7 +41,7 @@
                 <div class="col-md-4">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                        <input type="text" name="q" class="form-control" placeholder="Tìm số hiệu, trích yếu hoặc toàn văn tệp scan (OCR)..." value="{{ request('q') }}">
+                        <input type="text" id="searchKeywordInput" name="q" class="form-control" placeholder="{{ $isFullText ? 'Tìm số hiệu, trích yếu và toàn văn tệp scan (OCR)...' : 'Tìm theo số hiệu hoặc trích yếu nội dung...' }}" value="{{ request('q') }}">
                     </div>
                 </div>
 
@@ -70,8 +82,15 @@
                 </div>
             </div>
 
-            <!-- Extended Filters (Năm ban hành, Yêu thích) -->
+            <!-- Extended Filters (Tìm toàn văn, Năm ban hành, Yêu thích) -->
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2 pt-2 border-top">
+                <div class="form-check form-switch mb-0 me-2 pe-2 border-end">
+                    <input class="form-check-input" type="checkbox" role="switch" id="fullTextToggle" name="full_text" value="1" {{ $isFullText ? 'checked' : '' }}>
+                    <label class="form-check-label small fw-semibold {{ $isFullText ? 'text-danger' : 'text-dark' }}" for="fullTextToggle" title="Khi bật, hệ thống sẽ tìm thêm trong toàn bộ nội dung chữ nhận diện OCR của tệp PDF và phụ lục đính kèm">
+                        <i class="fas fa-file-alt me-1 {{ $isFullText ? 'text-danger' : 'text-muted' }}"></i>Tìm toàn văn (OCR)
+                    </label>
+                </div>
+
                 <span class="text-muted small fw-semibold me-1">Lọc nhanh:</span>
                 <a href="{{ route('documents.index', ['favorite' => 1]) }}"
                    class="btn btn-xs rounded-pill {{ request('favorite') ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.8rem;">
@@ -139,7 +158,7 @@
                                 <div class="text-dark small text-break" style="line-height: 1.4;">
                                     {{ Str::limit($doc->content, 180) }}
                                 </div>
-                                @if(request('q') && ($snippet = $doc->getOcrSnippet(request('q'))))
+                                @if($isFullText && request('q') && ($snippet = $doc->getOcrSnippet(request('q'))))
                                     <div class="mt-2 p-2 bg-warning-subtle border border-warning rounded small text-dark">
                                         <div class="fw-bold text-dark mb-1" style="font-size: 0.75rem;">
                                             <i class="fas fa-search me-1 text-danger"></i>Khớp toàn văn tệp scan (OCR):
@@ -229,6 +248,21 @@
 
 @push('scripts')
 <script>
+    const fullTextToggle = document.getElementById('fullTextToggle');
+    const searchKeywordInput = document.getElementById('searchKeywordInput');
+
+    if (fullTextToggle && searchKeywordInput) {
+        fullTextToggle.addEventListener('change', function () {
+            searchKeywordInput.placeholder = this.checked
+                ? 'Tìm số hiệu, trích yếu và toàn văn tệp scan (OCR)...'
+                : 'Tìm theo số hiệu hoặc trích yếu nội dung...';
+
+            if (searchKeywordInput.value.trim() !== '' && this.form) {
+                this.form.submit();
+            }
+        });
+    }
+
     function toggleFavorite(id, btn) {
         fetch('/documents/' + id + '/favorite', {
             method: 'POST',

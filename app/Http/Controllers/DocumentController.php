@@ -17,11 +17,19 @@ class DocumentController extends Controller
     public function index(Request $request)
     {
         $filters = $request->only([
-            'q', 'type_id', 'authority_id', 'status', 'year',
+            'q', 'full_text', 'type_id', 'authority_id', 'status', 'year',
             'from_date', 'to_date', 'favorite', 'expiring_soon',
         ]);
 
-        $query = Document::with(['documentType', 'issuingAuthority'])
+        $includeFullText = $request->boolean('full_text');
+        $filters['full_text'] = $includeFullText;
+
+        $relations = ['documentType', 'issuingAuthority'];
+        if ($includeFullText && ! empty($filters['q'])) {
+            $relations[] = 'attachments:id,document_id,attachment_title,ocr_content';
+        }
+
+        $query = Document::with($relations)
             ->accessibleBy(auth()->user())
             ->filter($filters);
 
@@ -461,7 +469,7 @@ class DocumentController extends Controller
         }
 
         // Khi người dùng chủ động bấm nút "Chạy OCR", xử lý đồng bộ ngay để trang tải lại có kết quả tức thì
-        ProcessPdfOcrJob::dispatchSync($document->id, 'document');
+        ProcessPdfOcrJob::dispatchSync($document->id, 'document', true);
         $document->refresh();
 
         if ($document->ocr_status === 'completed') {

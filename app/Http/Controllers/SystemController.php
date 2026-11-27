@@ -8,6 +8,8 @@ use App\Models\Document;
 use App\Models\DocumentAttachment;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\Ocr\OcrManager;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -15,11 +17,79 @@ use Illuminate\Support\Facades\File;
 class SystemController extends Controller
 {
     // Cài đặt hệ thống
-    public function settings()
+    public function settings(OcrManager $ocrManager)
     {
         $settings = SystemSetting::allSettings();
 
-        return view('system.settings', compact('settings'));
+        $docsPdfQuery = Document::whereNotNull('file_path')->where('file_path', 'like', '%.pdf');
+        $attsPdfQuery = DocumentAttachment::whereNotNull('attachment_path')->where('attachment_path', 'like', '%.pdf');
+
+        $docsPdfTotal = (clone $docsPdfQuery)->count();
+        $docsPdfCompleted = (clone $docsPdfQuery)->where('ocr_status', 'completed')->count();
+        $docsPdfPending = (clone $docsPdfQuery)->where(function ($q): void {
+            $q->whereNull('ocr_status')->orWhere('ocr_status', 'pending');
+        })->count();
+        $docsPdfFailed = (clone $docsPdfQuery)->where('ocr_status', 'failed')->count();
+        $docsPdfProcessing = (clone $docsPdfQuery)->where('ocr_status', 'processing')->count();
+
+        $attsPdfTotal = (clone $attsPdfQuery)->count();
+        $attsPdfCompleted = (clone $attsPdfQuery)->where('ocr_status', 'completed')->count();
+        $attsPdfPending = (clone $attsPdfQuery)->where(function ($q): void {
+            $q->whereNull('ocr_status')->orWhere('ocr_status', 'pending');
+        })->count();
+        $attsPdfFailed = (clone $attsPdfQuery)->where('ocr_status', 'failed')->count();
+        $attsPdfProcessing = (clone $attsPdfQuery)->where('ocr_status', 'processing')->count();
+
+        $totalPdfs = $docsPdfTotal + $attsPdfTotal;
+        $completedPdfs = $docsPdfCompleted + $attsPdfCompleted;
+        $pendingPdfs = $docsPdfPending + $attsPdfPending;
+        $failedPdfs = $docsPdfFailed + $attsPdfFailed;
+        $processingPdfs = $docsPdfProcessing + $attsPdfProcessing;
+
+        $autoStatusPath = storage_path('framework/ocr_auto_status.json');
+        $autoStatus = File::exists($autoStatusPath)
+            ? (json_decode((string) File::get($autoStatusPath), true) ?? [])
+            : [];
+
+        $heartbeatPath = storage_path('framework/ocr_worker_heartbeat.json');
+        $workerHeartbeat = File::exists($heartbeatPath)
+            ? (json_decode((string) File::get($heartbeatPath), true) ?? [])
+            : [];
+
+        $workerOnline = false;
+        if (! empty($workerHeartbeat['updated_at'])) {
+            try {
+                $workerOnline = Carbon::parse($workerHeartbeat['updated_at'])->diffInSeconds(now()) <= 180;
+            } catch (\Throwable $e) {
+                $workerOnline = false;
+            }
+        }
+
+        $ocrStats = [
+            'docs_pdf_total' => $docsPdfTotal,
+            'docs_pdf_completed' => $docsPdfCompleted,
+            'docs_pdf_pending' => $docsPdfPending,
+            'docs_pdf_failed' => $docsPdfFailed,
+            'docs_pdf_processing' => $docsPdfProcessing,
+            'atts_pdf_total' => $attsPdfTotal,
+            'atts_pdf_completed' => $attsPdfCompleted,
+            'atts_pdf_pending' => $attsPdfPending,
+            'atts_pdf_failed' => $attsPdfFailed,
+            'atts_pdf_processing' => $attsPdfProcessing,
+            'total_pdfs' => $totalPdfs,
+            'completed_pdfs' => $completedPdfs,
+            'pending_pdfs' => $pendingPdfs,
+            'failed_pdfs' => $failedPdfs,
+            'processing_pdfs' => $processingPdfs,
+            'percent' => $totalPdfs > 0 ? round(($completedPdfs / $totalPdfs) * 100, 1) : 100.0,
+            'queued_jobs' => DB::table('jobs')->count(),
+            'driver_available' => $ocrManager->driver()->isAvailable(),
+            'auto_status' => $autoStatus,
+            'worker_heartbeat' => $workerHeartbeat,
+            'worker_online' => $workerOnline,
+        ];
+
+        return view('system.settings', compact('settings', 'ocrStats'));
     }
 
     public function updateSettings(Request $request)
@@ -38,13 +108,15 @@ class SystemController extends Controller
     // Kích hoạt nhận diện OCR hàng loạt cho các văn bản cũ chưa có text
     public function batchOcr(Request $request)
     {
-        $limit = min((int) $request->get('limit', 50), 200);
+        $limit = max(1, min((int) $request->get('limit', 50), 200));
 
         $documents = Document::whereNotNull('file_path')
-            ->where(function ($q) {
+            ->where('file_path', 'like', '%.pdf')
+            ->where(function ($q): void {
                 $q->whereNull('ocr_status')
                     ->orWhereIn('ocr_status', ['pending', 'failed']);
             })
+            ->orderByDesc('id')
             ->limit($limit)
             ->get();
 
@@ -54,9 +126,26 @@ class SystemController extends Controller
             $count++;
         }
 
-        log_activity("Kích hoạt tiến trình OCR hàng loạt cho {$count} văn bản");
+        if ($count < $limit) {
+            $attachments = DocumentAttachment::whereNotNull('attachment_path')
+                ->where('attachment_path', 'like', '%.pdf')
+                ->where(function ($q): void {
+                    $q->whereNull('ocr_status')
+                        ->orWhereIn('ocr_status', ['pending', 'failed']);
+                })
+                ->orderByDesc('id')
+                ->limit($limit - $count)
+                ->get();
 
-        return back()->with('success', "Đã đưa {$count} văn bản vào hàng đợi xử lý OCR nền thành công!");
+            foreach ($attachments as $att) {
+                ProcessPdfOcrJob::dispatch($att->id, 'attachment');
+                $count++;
+            }
+        }
+
+        log_activity("Kích hoạt tiến trình OCR hàng loạt cho {$count} tệp PDF");
+
+        return back()->with('success', "Đã đưa {$count} tệp PDF vào hàng đợi xử lý OCR nền thành công!");
     }
 
     // Nhật ký hoạt động

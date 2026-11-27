@@ -35,7 +35,8 @@ def get_lan_ips():
     try:
         hostname = socket.gethostname()
         for ip in socket.gethostbyname_ex(hostname)[2]:
-            if not ip.startswith('127.') and not ip.startswith('169.254.'):
+            # Exclude localhost, APIPA, and WSL/Hyper-V virtual switches (172.28.x.x)
+            if not ip.startswith('127.') and not ip.startswith('169.254.') and not ip.startswith('172.28.'):
                 ips.add(ip)
     except Exception as e:
         log(f'Error getting host ips: {e}')
@@ -43,7 +44,9 @@ def get_lan_ips():
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(('8.8.8.8', 80))
-        ips.add(s.getsockname()[0])
+        outbound = s.getsockname()[0]
+        if not outbound.startswith('172.28.'):
+            ips.add(outbound)
         s.close()
     except Exception as e:
         log(f'Error getting outbound ip: {e}')

@@ -177,7 +177,7 @@ class DocumentAttachmentController extends Controller
             return back()->with('error', 'Phụ lục không có tệp đính kèm để nhận diện OCR.');
         }
 
-        ProcessPdfOcrJob::dispatchSync($attachment->id, 'attachment');
+        ProcessPdfOcrJob::dispatchSync($attachment->id, 'attachment', true);
         $attachment->refresh();
 
         if ($attachment->ocr_status === 'completed') {

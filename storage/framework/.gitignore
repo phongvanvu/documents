@@ -8,3 +8,5 @@ routes.php
 routes.scanned.php
 schedule-*
 services.json
+ocr_auto_status.json
+ocr_worker_heartbeat.json

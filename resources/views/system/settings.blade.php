@@ -105,6 +105,64 @@
                         </div>
                     </div>
 
+                    <!-- 4. CẤU HÌNH OCR TỰ ĐỘNG ĐỊNH KỲ CHẠY NGẦM -->
+                    <h6 class="fw-bold text-danger mb-3 border-bottom pb-2">
+                        <i class="fas fa-clock me-2"></i>4. Cấu hình OCR tự động định kỳ chạy ngầm (Chống treo máy)
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Chế độ chạy ngầm định kỳ</label>
+                            <select name="ocr_auto_enabled" class="form-select">
+                                <option value="1" {{ ($settings['ocr_auto_enabled'] ?? '1') == '1' ? 'selected' : '' }}>Bật (Tự động OCR dần toàn bộ CSDL)</option>
+                                <option value="0" {{ ($settings['ocr_auto_enabled'] ?? '1') == '0' ? 'selected' : '' }}>Tạm dừng</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Số tệp PDF xử lý mỗi đợt</label>
+                            <select name="ocr_auto_batch_size" class="form-select">
+                                @foreach([1, 2, 3, 5, 10] as $batchOption)
+                                    <option value="{{ $batchOption }}" {{ (int) ($settings['ocr_auto_batch_size'] ?? 3) === $batchOption ? 'selected' : '' }}>
+                                        {{ $batchOption }} tệp / đợt {{ $batchOption === 3 ? '(Khuyên dùng)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Chu kỳ lặp lại</label>
+                            <select name="ocr_auto_interval_minutes" class="form-select">
+                                @foreach([5, 10, 15, 30, 60] as $intervalOption)
+                                    <option value="{{ $intervalOption }}" {{ (int) ($settings['ocr_auto_interval_minutes'] ?? 5) === $intervalOption ? 'selected' : '' }}>
+                                        Mỗi {{ $intervalOption }} phút {{ $intervalOption === 5 ? '(Mặc định)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Thời gian nghỉ giữa mỗi tệp</label>
+                            <select name="ocr_auto_delay_seconds" class="form-select">
+                                @foreach([3, 5, 10, 15] as $delayOption)
+                                    <option value="{{ $delayOption }}" {{ (int) ($settings['ocr_auto_delay_seconds'] ?? 5) === $delayOption ? 'selected' : '' }}>
+                                        Nghỉ {{ $delayOption }} giây {{ $delayOption === 5 ? '(Nhẹ máy)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Khung giờ chạy định kỳ</label>
+                            <select name="ocr_auto_schedule_mode" class="form-select">
+                                <option value="always" {{ ($settings['ocr_auto_schedule_mode'] ?? 'always') === 'always' ? 'selected' : '' }}>Chạy dần cả ngày theo đợt nhỏ</option>
+                                <option value="off_hours" {{ ($settings['ocr_auto_schedule_mode'] ?? 'always') === 'off_hours' ? 'selected' : '' }}>Chỉ chạy ngoài giờ hành chính (18h-7h &amp; T7/CN)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Tự động thử lại tệp lỗi OCR</label>
+                            <select name="ocr_auto_retry_failed" class="form-select">
+                                <option value="0" {{ ($settings['ocr_auto_retry_failed'] ?? '0') == '0' ? 'selected' : '' }}>Không (Chỉ quét tệp chưa OCR)</option>
+                                <option value="1" {{ ($settings['ocr_auto_retry_failed'] ?? '0') == '1' ? 'selected' : '' }}>Có (Thử lại cả tệp lỗi)</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                         <button type="submit" class="btn btn-danger px-4 fw-bold shadow-sm">
                             <i class="fas fa-save me-1"></i>Lưu cấu hình hệ thống
@@ -114,36 +172,73 @@
             </div>
         </div>
 
-        <!-- CARD XỬ LÝ OCR HÀNG LOẠT -->
+        <!-- CARD TIẾN ĐỘ & XỬ LÝ OCR HÀNG LOẠT -->
         <div class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-cogs text-primary me-2"></i>Công cụ xử lý OCR hàng loạt cho tài liệu cũ</h6>
+            <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-cogs text-primary me-2"></i>Tiến độ OCR toàn bộ CSDL &amp; Xử lý chạy ngầm</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge {{ $ocrStats['driver_available'] ? 'bg-success' : 'bg-danger' }}">
+                        <i class="fas fa-server me-1"></i>Paperless-ngx: {{ $ocrStats['driver_available'] ? 'Sẵn sàng' : 'Chưa chạy' }}
+                    </span>
+                    <span class="badge {{ $ocrStats['worker_online'] ? 'bg-primary' : 'bg-secondary' }}"
+                          title="{{ ! empty($ocrStats['worker_heartbeat']['updated_at']) ? 'Cập nhật lúc: '.\Carbon\Carbon::parse($ocrStats['worker_heartbeat']['updated_at'])->format('H:i:s d/m/Y') : 'Chưa có tín hiệu từ Worker' }}">
+                        <i class="fas fa-microchip me-1"></i>Worker nền: {{ $ocrStats['worker_online'] ? 'Đang chạy' : 'Chưa chạy' }}
+                    </span>
+                    <span class="badge bg-info text-dark">
+                        <i class="fas fa-layer-group me-1"></i>Hàng đợi: {{ number_format($ocrStats['queued_jobs']) }} job
+                    </span>
+                </div>
             </div>
             <div class="card-body p-4">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1 small">
+                        <span class="fw-semibold text-dark">
+                            Tiến độ nhận diện toàn văn PDF (Văn bản chính + Phụ lục):
+                            <strong class="text-success">{{ number_format($ocrStats['completed_pdfs']) }}</strong> / {{ number_format($ocrStats['total_pdfs']) }} tệp
+                        </span>
+                        <span class="fw-bold text-primary">{{ $ocrStats['percent'] }}%</span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ $ocrStats['percent'] }}%;" aria-valuenow="{{ $ocrStats['percent'] }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 mt-2 small text-muted">
+                        <span><i class="fas fa-clock text-warning me-1"></i>Chưa OCR: <strong>{{ number_format($ocrStats['pending_pdfs']) }}</strong></span>
+                        <span><i class="fas fa-spinner text-info me-1"></i>Đang xử lý: <strong>{{ number_format($ocrStats['processing_pdfs']) }}</strong></span>
+                        <span><i class="fas fa-exclamation-triangle text-danger me-1"></i>Lỗi OCR: <strong>{{ number_format($ocrStats['failed_pdfs']) }}</strong></span>
+                    </div>
+                </div>
+
+                @if(! empty($ocrStats['auto_status']['message']))
+                    <div class="alert alert-light border small py-2 px-3 mb-3">
+                        <i class="fas fa-history text-secondary me-1"></i>
+                        <strong>Đợt chạy gần nhất:</strong> {{ $ocrStats['auto_status']['message'] }}
+                        @if(! empty($ocrStats['auto_status']['last_checked_at']))
+                            <span class="text-muted ms-2">({{ \Carbon\Carbon::parse($ocrStats['auto_status']['last_checked_at'])->format('H:i:s d/m/Y') }})</span>
+                        @endif
+                    </div>
+                @endif
+
                 <p class="text-muted small mb-3">
-                    Hệ thống sẽ quét các văn bản đã có tệp đính kèm nhưng chưa được nhận diện OCR (hoặc nhận diện thất bại trước đó) và đưa vào hàng đợi để tiến hành bóc tách toàn văn ngầm.
+                    Hệ thống tự động quét và nhận diện dần các tệp PDF còn lại theo cấu hình ở mục 4 (ưu tiên tiến trình mức độ thấp để không làm treo máy). Bạn cũng có thể đẩy thêm thủ công một đợt vào hàng đợi nền tại đây:
                 </p>
                 <form action="{{ route('system.ocr.batch') }}" method="POST" class="row g-3 align-items-center">
                     @csrf
                     <div class="col-auto">
-                        <label class="form-label fw-semibold small mb-0">Số lượng văn bản mỗi đợt:</label>
+                        <label class="form-label fw-semibold small mb-0">Đẩy thêm thủ công vào hàng đợi:</label>
                     </div>
                     <div class="col-auto">
                         <select name="limit" class="form-select form-select-sm">
-                            <option value="20">20 văn bản</option>
-                            <option value="50" selected>50 văn bản</option>
-                            <option value="100">100 văn bản</option>
-                            <option value="200">200 văn bản</option>
+                            <option value="20">20 tệp PDF</option>
+                            <option value="50" selected>50 tệp PDF</option>
+                            <option value="100">100 tệp PDF</option>
+                            <option value="200">200 tệp PDF</option>
                         </select>
                     </div>
                     <div class="col-auto">
                         <button type="submit" class="btn btn-outline-primary btn-sm fw-bold">
-                            <i class="fas fa-play me-1"></i>Chạy OCR hàng loạt
+                            <i class="fas fa-play me-1"></i>Đưa vào hàng đợi nền
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
                 </form>
             </div>
         </div>

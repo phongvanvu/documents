@@ -214,11 +214,37 @@ class Document extends Model
     // Trích đoạn văn bản quanh từ khóa tìm kiếm (kèm highlight)
     public function getOcrSnippet(?string $keyword, int $contextLength = 160): ?string
     {
-        if (empty($keyword) || empty($this->ocr_content)) {
+        if (empty($keyword)) {
             return null;
         }
 
-        $content = strip_tags($this->ocr_content);
+        if (! empty($this->ocr_content)) {
+            $snippet = $this->extractOcrSnippet($this->ocr_content, $keyword, $contextLength);
+            if ($snippet !== null) {
+                return $snippet;
+            }
+        }
+
+        if ($this->relationLoaded('attachments')) {
+            foreach ($this->attachments as $attachment) {
+                if (! empty($attachment->ocr_content)) {
+                    $snippet = $this->extractOcrSnippet($attachment->ocr_content, $keyword, $contextLength);
+                    if ($snippet !== null) {
+                        return $snippet;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Bóc tách đoạn trích dẫn chứa từ khóa và làm nổi bật từ khóa từ nội dung OCR thô.
+     */
+    private function extractOcrSnippet(string $rawContent, string $keyword, int $contextLength): ?string
+    {
+        $content = strip_tags($rawContent);
         $pos = mb_stripos($content, $keyword);
         if ($pos === false) {
             return null;
@@ -265,13 +291,21 @@ class Document extends Model
     // Scope lọc dữ liệu đa năng
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        // Tìm kiếm theo từ khóa (Số ký hiệu, trích yếu nội dung hoặc toàn văn OCR)
+        // Tìm kiếm theo từ khóa (Số ký hiệu, trích yếu nội dung và tùy chọn toàn văn OCR)
         if (! empty($filters['q'])) {
-            $term = trim($filters['q']);
-            $query->where(function ($q) use ($term) {
+            $term = trim((string) $filters['q']);
+            $includeFullText = filter_var($filters['full_text'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            $query->where(function (Builder $q) use ($term, $includeFullText): void {
                 $q->where('document_number', 'like', "%{$term}%")
-                    ->orWhere('content', 'like', "%{$term}%")
-                    ->orWhere('ocr_content', 'like', "%{$term}%");
+                    ->orWhere('content', 'like', "%{$term}%");
+
+                if ($includeFullText) {
+                    $q->orWhere('ocr_content', 'like', "%{$term}%")
+                        ->orWhereHas('attachments', function (Builder $attachmentQuery) use ($term): void {
+                            $attachmentQuery->where('ocr_content', 'like', "%{$term}%");
+                        });
+                }
             });
         }
 
