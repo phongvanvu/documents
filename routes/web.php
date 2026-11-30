@@ -7,6 +7,7 @@ use App\Http\Controllers\DocumentAttachmentController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentRelationController;
 use App\Http\Controllers\DocumentVersionController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\UserController;
@@ -32,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
     Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('change-password');
     Route::post('/change-password', [AuthController::class, 'updatePassword'])->name('change-password.update');
+    Route::get('/guide', [GuideController::class, 'index'])->name('guide');
 
     // === QUẢN LÝ VĂN BẢN (CORE) ===
     Route::get('/documents/trash', [DocumentController::class, 'trash'])->name('documents.trash');

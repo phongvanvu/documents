@@ -244,6 +244,13 @@
             @endif
 
             <li class="nav-item">
+                <a href="{{ route('guide') }}" class="nav-link {{ request()->routeIs('guide') ? 'active' : '' }}">
+                    <i class="fas fa-book-open me-2" style="width: 20px;"></i>
+                    <span class="nav-text">Hướng dẫn sử dụng</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
                 <a href="{{ route('profile') }}" class="nav-link {{ request()->routeIs('profile') ? 'active' : '' }}">
                     <i class="fas fa-id-card me-2" style="width: 20px;"></i>
                     <span class="nav-text">Hồ sơ cá nhân</span>
@@ -287,6 +294,9 @@
                     <span class="text-muted small d-none d-md-inline">
                         <i class="far fa-clock me-1"></i>{{ now()->format('d/m/Y') }}
                     </span>
+                    <a href="{{ route('guide') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none d-md-inline-flex align-items-center" title="Xem hướng dẫn sử dụng phần mềm">
+                        <i class="fas fa-question-circle me-1"></i>Hướng dẫn
+                    </a>
                     <a href="{{ route('documents.create') }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold">
                         <i class="fas fa-plus me-1"></i>Thêm văn bản
                     </a>
