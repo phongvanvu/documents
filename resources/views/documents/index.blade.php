@@ -92,24 +92,34 @@
                 </div>
 
                 <span class="text-muted small fw-semibold me-1">Lọc nhanh:</span>
-                <a href="{{ route('documents.index', ['favorite' => 1]) }}"
+                <a href="{{ route('documents.index', array_filter(['favorite' => 1, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
                    class="btn btn-xs rounded-pill {{ request('favorite') ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.8rem;">
                     <i class="fas fa-star me-1 text-warning"></i>Quan trọng
                 </a>
-                <a href="{{ route('documents.index', ['expiring_soon' => 30]) }}"
+                <a href="{{ route('documents.index', array_filter(['expiring_soon' => 30, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
                    class="btn btn-xs rounded-pill {{ request('expiring_soon') ? 'btn-danger text-white fw-bold' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.8rem;">
                     <i class="fas fa-bell me-1"></i>Sắp hết hạn (30 ngày)
                 </a>
 
-                @if($availableYears->isNotEmpty())
-                    <span class="text-muted small ms-auto">Năm:</span>
-                    @foreach($availableYears->take(6) as $yr)
-                        <a href="{{ route('documents.index', array_merge(request()->except('page'), ['year' => $yr])) }}"
-                           class="btn btn-xs rounded-pill {{ request('year') == $yr ? 'btn-danger fw-bold' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.8rem;">
-                            {{ $yr }}
-                        </a>
-                    @endforeach
-                @endif
+                <div class="d-flex flex-wrap align-items-center gap-2 ms-md-auto">
+                    @if($availableYears->isNotEmpty())
+                        <span class="text-muted small">Năm:</span>
+                        @foreach($availableYears->take(6) as $yr)
+                            <a href="{{ route('documents.index', array_merge(request()->except('page'), ['year' => $yr])) }}"
+                               class="btn btn-xs rounded-pill {{ request('year') == $yr ? 'btn-danger fw-bold' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.8rem;">
+                                {{ $yr }}
+                            </a>
+                        @endforeach
+                    @endif
+
+                    <div class="d-inline-flex align-items-center gap-1 {{ $availableYears->isNotEmpty() ? 'ps-2 border-start' : '' }}">
+                        <label for="perPageSelect" class="text-muted small mb-0 text-nowrap">Hiển thị:</label>
+                        <select name="per_page" id="perPageSelect" class="form-select form-select-sm py-0" style="width: auto; font-size: 0.8rem;" onchange="this.form.submit()">
+                            <option value="20" {{ $perPage === 20 ? 'selected' : '' }}>20 văn bản / trang</option>
+                            <option value="50" {{ $perPage === 50 ? 'selected' : '' }}>50 văn bản / trang</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </form>
 
@@ -235,8 +245,17 @@
 
         <!-- PAGINATION -->
         <div class="mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div class="text-muted small">
-                Hiển thị từ {{ $documents->firstItem() ?? 0 }} đến {{ $documents->lastItem() ?? 0 }} trên tổng số {{ number_format($documents->total()) }} văn bản
+            <div class="d-flex align-items-center gap-2 text-muted small flex-wrap">
+                <span>Hiển thị từ {{ $documents->firstItem() ?? 0 }} đến {{ $documents->lastItem() ?? 0 }} trên tổng số {{ number_format($documents->total()) }} văn bản</span>
+                <span class="text-secondary d-none d-sm-inline">|</span>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Số văn bản mỗi trang">
+                    @foreach([20, 50] as $size)
+                        <a href="{{ route('documents.index', array_merge(request()->except('page'), ['per_page' => $size])) }}"
+                           class="btn {{ $perPage === $size ? 'btn-danger fw-bold' : 'btn-outline-secondary' }}">
+                            {{ $size }} VB/trang
+                        </a>
+                    @endforeach
+                </div>
             </div>
             <div>
                 {{ $documents->links('pagination::bootstrap-5') }}

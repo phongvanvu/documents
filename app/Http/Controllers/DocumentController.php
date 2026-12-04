@@ -10,6 +10,7 @@ use App\Models\DocumentVersion;
 use App\Models\IssuingAuthority;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DocumentController extends Controller
@@ -44,14 +45,21 @@ class DocumentController extends Controller
             $query->latest('id');
         }
 
-        $perPage = (int) $request->get('per_page', 20);
+        $allowedPerPages = [20, 50];
+        $requestedPerPage = (int) $request->get('per_page', 20);
+        $perPage = in_array($requestedPerPage, $allowedPerPages, true) ? $requestedPerPage : 20;
+
         $documents = $query->paginate($perPage)->withQueryString();
 
         $documentTypes = DocumentType::orderBy('type_name')->get();
         $authorities = IssuingAuthority::orderBy('authority_name')->get();
 
+        $yearExpr = DB::getDriverName() === 'sqlite'
+            ? "CAST(strftime('%Y', issued_date) AS INTEGER) as yr"
+            : 'YEAR(issued_date) as yr';
+
         // Lấy danh sách các năm ban hành có trong CSDL để lọc
-        $availableYears = Document::selectRaw('YEAR(issued_date) as yr')
+        $availableYears = Document::selectRaw($yearExpr)
             ->whereNotNull('issued_date')
             ->distinct()
             ->orderBy('yr', 'desc')
@@ -63,7 +71,8 @@ class DocumentController extends Controller
             'documentTypes',
             'authorities',
             'availableYears',
-            'filters'
+            'filters',
+            'perPage'
         ));
     }
 
