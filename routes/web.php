@@ -11,6 +11,8 @@ use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // === KHÁCH / ĐĂNG NHẬP ===
@@ -24,6 +26,13 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 // === KHU VỰC ĐÃ ĐĂNG NHẬP ===
 Route::middleware('auth')->group(function () {
+    Route::get('/document-session/{account}', function (Request $request, string $account): JsonResponse {
+        abort_unless((string) $request->user()->getAuthIdentifier() === $account, 403);
+
+        return response()->json(['token' => $request->session()->token()])
+            ->header('Cache-Control', 'private, no-store');
+    })->name('documents.session');
+
     // Trang chủ & Tổng quan
     Route::get('/', [DashboardController::class, 'index'])->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

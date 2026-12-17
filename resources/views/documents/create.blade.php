@@ -380,6 +380,7 @@
                     <!-- SUBMIT BUTTONS -->
                     <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                         <a href="{{ route('documents.index') }}" class="btn btn-outline-secondary px-4">Hủy bỏ</a>
+                        @include('documents.session-check')
                         <button type="submit" class="btn btn-danger px-4 fw-bold">
                             <i class="fas fa-save me-1"></i>Lưu văn bản
                         </button>
